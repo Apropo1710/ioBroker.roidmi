@@ -37,6 +37,14 @@ export const XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = {
     resumeAfterCharging: { siid: 4, piid: 11 }
 } as const satisfies Record<string, MiotPropertyRef>;
 
+/**
+ * Station properties read on the slow cycle. 4/41 is the low-water warning of the Dreame
+ * reference (0 none, 1–4 no water left, 5 low, 6 tank not installed); not yet confirmed on C102GL.
+ */
+export const XIAOMI_X20_PLUS_STATION_PROPERTIES = {
+    lowWaterWarning: { siid: 4, piid: 41 }
+} as const satisfies Record<string, MiotPropertyRef>;
+
 export const XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = {
     firstClean: { siid: 12, piid: 1 },
     totalCleaningTime: { siid: 12, piid: 2 },

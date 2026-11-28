@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const adapter_core_1 = require("@iobroker/adapter-core");
 const miio_client_1 = require("./lib/miio-client");
+const x20_clean_water_1 = require("./lib/x20-clean-water");
 const device_availability_1 = require("./lib/device-availability");
 const object_tree_migration_1 = require("./lib/object-tree-migration");
 const xiaomi_x20plus_profile_1 = require("./lib/xiaomi-x20plus-profile");
@@ -611,8 +612,10 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         const consumableFields = Object.entries(xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES);
         const lifetimeFields = Object.entries(xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES);
         const optionalSettingsFields = Object.entries(xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS);
+        const stationFields = Object.entries(xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_STATION_PROPERTIES);
         // Maintenance and lifetime counters are read on the slow cycle only.
-        const fields = [...fastFields, ...consumableFields, ...lifetimeFields, ...optionalSettingsFields];
+        const fields = [...fastFields, ...consumableFields, ...lifetimeFields, ...optionalSettingsFields, ...stationFields];
+        await this.createCleanWaterObjects(prefix);
         for (const [key, property] of fields) {
             // MIoT property "status" is the vacuum state; avoid creating status.status.
             const stateKey = key === "status" ? "vacuumState" : key;
@@ -819,6 +822,8 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         let lastError = "";
         const x20Availability = new device_availability_1.OutageReporter("Xiaomi X20+");
         const x20Stats = await this.loadConnectionStats("x20Plus");
+        const cleanWater = x20_clean_water_1.CleanWaterEstimator.fromJson((await this.getStateAsync(prefix + "water.estimatorState"))?.val);
+        let lastFault;
         const poll = async () => {
             if (this.stopping || this.xiaomiPollRunning || this.xiaomiCommandRunning)
                 return;
@@ -830,6 +835,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                 // Independent integrations have verified batches of 10; use 8 to
                 // leave room for larger values and avoid UDP response truncation.
                 const maxPropertiesPerRequest = 8;
+                const waterObservation = {};
                 for (let offset = 0; offset < requestedFields.length; offset += maxPropertiesPerRequest) {
                     const batchFields = requestedFields.slice(offset, offset + maxPropertiesPerRequest);
                     const batchLabel = `Xiaomi X20+ batch ${Math.floor(offset / maxPropertiesPerRequest) + 1}/${Math.ceil(requestedFields.length / maxPropertiesPerRequest)} [${batchFields.map(([key, p]) => `${key}:s${p.siid}p${p.piid}`).join(", ")}]`;
@@ -900,6 +906,20 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                                 }
                             }
                         }
+                        if (item?.code === 0 && typeof item.value === "number") {
+                            if (key === "vacuumState")
+                                waterObservation.vacuumState = item.value;
+                            else if (key === "cleaningArea")
+                                waterObservation.cleaningArea = item.value;
+                            else if (key === "fault")
+                                waterObservation.fault = item.value;
+                            else if (key === "lowWaterWarning")
+                                waterObservation.lowWaterWarning = item.value;
+                            else if (key === "cleaningMode") {
+                                waterObservation.cleaningMode = item.value & 0x03;
+                                waterObservation.waterLevel = (item.value >>> 16) & 0x03;
+                            }
+                        }
                         if (item?.code === 0 && (typeof item.value === "number" || typeof item.value === "boolean")) {
                             const rawValue = typeof item.value === "boolean" ? Number(item.value) : item.value;
                             const value = key === "cleaningMode" && typeof rawValue === "number" ? rawValue & 0x03 : rawValue;
@@ -929,6 +949,12 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                         }
                     }
                 }
+                if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
+                    if (lastFault !== undefined && waterObservation.fault !== 0)
+                        this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);
+                    lastFault = waterObservation.fault;
+                }
+                await this.updateCleanWater(prefix, cleanWater, waterObservation);
                 pollCount++;
                 if (includeConsumables)
                     lastConsumablesPoll = Date.now();
@@ -2358,6 +2384,54 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         const events = await this.getStateAsync(`${robot}.info.connectionEvents`);
         const lastRestart = await this.getStateAsync(`${robot}.info.lastRestart`);
         return device_availability_1.ConnectionStats.fromJson(events?.val, typeof lastRestart?.val === "string" ? lastRestart.val : undefined);
+    }
+    async createCleanWaterObjects(prefix) {
+        await this.setObjectNotExistsAsync(prefix + "water", {
+            type: "channel",
+            common: { name: { de: "Frischwasser (Schätzung)", en: "Clean water (estimate)" } },
+            native: {}
+        });
+        const objects = [
+            ["percent", "Estimated clean water level", "number", "value.fill", "%"],
+            ["liters", "Estimated clean water left", "number", "value", "l"],
+            ["remainingArea", "Estimated mopping area left at the current water level", "number", "value", "m²"],
+            ["mlPerSquareMeter", "Water use per m² at medium water level (learned or Xiaomi default)", "number", "value", "ml/m²"],
+            ["learned", "Water use learned from at least one full-to-empty cycle", "boolean", "indicator"],
+            ["learnCycles", "Full-to-empty cycles learned from", "number", "value"],
+            ["areaSinceRefill", "Mopped area since the last refill", "number", "value", "m²"],
+            ["empty", "Station reports the clean water tank as empty", "boolean", "indicator.alarm"],
+            ["lastRefill", "Last detected refill", "string", "date"],
+            ["estimatorState", "Internal: estimator state", "string", "json"]
+        ];
+        for (const [id, name, type, role, unit] of objects) {
+            await this.setObjectNotExistsAsync(prefix + "water." + id, {
+                type: "state",
+                common: { name, type, role, read: true, write: false, ...(unit ? { unit } : {}) },
+                native: {}
+            });
+        }
+    }
+    async updateCleanWater(prefix, estimator, observation) {
+        const event = estimator.observe(observation);
+        if (event?.type === "empty") {
+            this.log.info(event.learnedMlPerSquareMetre !== undefined
+                ? `Xiaomi X20+ clean water tank reported empty after ${event.weightedArea} m² (weighted); water use now ${event.learnedMlPerSquareMetre.toFixed(1)} ml/m²`
+                : "Xiaomi X20+ clean water tank reported empty");
+        }
+        else if (event?.type === "refilled") {
+            this.log.info("Xiaomi X20+ clean water tank refilled (empty report cleared); estimate reset to full");
+        }
+        const snapshot = estimator.snapshot();
+        await this.setStateChangedAsync(prefix + "water.percent", { val: snapshot.percent, ack: true });
+        await this.setStateChangedAsync(prefix + "water.liters", { val: snapshot.liters, ack: true });
+        await this.setStateChangedAsync(prefix + "water.remainingArea", { val: snapshot.remainingArea, ack: true });
+        await this.setStateChangedAsync(prefix + "water.mlPerSquareMeter", { val: snapshot.mlPerSquareMetre, ack: true });
+        await this.setStateChangedAsync(prefix + "water.learned", { val: snapshot.learned, ack: true });
+        await this.setStateChangedAsync(prefix + "water.learnCycles", { val: snapshot.learnCycles, ack: true });
+        await this.setStateChangedAsync(prefix + "water.areaSinceRefill", { val: snapshot.areaSinceRefill, ack: true });
+        await this.setStateChangedAsync(prefix + "water.empty", { val: snapshot.empty, ack: true });
+        await this.setStateChangedAsync(prefix + "water.lastRefill", { val: snapshot.lastRefill, ack: true });
+        await this.setStateChangedAsync(prefix + "water.estimatorState", { val: estimator.toJson(), ack: true });
     }
     async writeConnectionStats(robot, stats) {
         try {

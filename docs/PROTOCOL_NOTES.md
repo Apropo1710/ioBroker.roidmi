@@ -113,7 +113,10 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Kindersicherung | 4 / 27 | |
 | Verbrauchsmaterial | 9, 10, 11, 18 | alle 5 Minuten |
 | Lebenszeitwerte | 12 / 1–4 | |
+| Wassermangel-Warnung | 4 / 41 | alle 5 Minuten; nach Dreame-Referenz 0 keine, 1–4 kein Wasser, 5 wenig Wasser, 6 Tank fehlt – am X20+ nicht bestätigt |
 | Zeitpläne | 8 / 2 | über Xiaomi Cloud, siehe unten |
+
+Fehlercodes für den Frischwassertank laut Dreame-Referenz: 105 (Frischwassertank), 107 (Frischwassertank leer). Am X20+ noch nicht beobachtet; der Adapter protokolliert jeden neuen Fehlercode als Info.
 
 Die Firmware verwirft zu große `get_properties`-Antworten ohne Fehlermeldung; deshalb wird in kleinen Gruppen gelesen.
 

@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 25.11.2026 · Adapterversion **0.1.79** · Branch **`main`**
+Stand: 28.11.2026 · Adapterversion **0.1.80** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -51,6 +51,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Raumreinigung in „Saugen vor Wischen“ und „Saugen und Wischen gleichzeitig“ | bestätigt |
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
+| Frischwasser-Schätzung mit Lernen aus Voll-bis-leer-Zyklen (`x20Plus.water`, 0.1.80) | implementiert; Leer-Meldung der Station noch nicht beobachtet, siehe offene Punkte |
 
 ## Offene Punkte
 
@@ -63,6 +64,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 3. **Firmware-Stand** der Testgeräte ist nicht dokumentiert. Bitlagen (z. B. X20+-Wasserstufe) sind nur für die getesteten Geräte belegt.
 4. **Mögliche Erweiterungen**, nicht begonnen: Reinigungsverlauf; Umbenennung des Adapters (der Name passt seit dem X20+ nicht mehr ganz; ändert alle Datenpunkt-IDs, erfordert Neueinrichtung der Instanz und Anpassung von HomePilot), sinnvoll spätestens bei Aufnahme ins offizielle ioBroker-Repository. Zonenreinigung wird nicht benötigt.
 5. **Aufteilung von `src/main.ts`** (rund 2.100 Zeilen) pro Roboter, wenn größere Erweiterungen anstehen.
+6. **Leer-Meldung des Frischwassertanks (X20+):** Welches Signal die Station bei leerem Tank liefert, ist nicht beobachtet. Als Kandidaten aus der Dreame-Referenz wertet der Adapter Fehlercode 105 oder 107 (`x20Plus.status.fault`) und Werte 1–4 der Eigenschaft 4/41 (`x20Plus.status.lowWaterWarning`). Beim nächsten leeren Tank im Log nach „reports fault code“ und „clean water tank“ sehen und die Zuordnung bestätigen oder korrigieren. Ohne passendes Signal lernt die Schätzung nicht und setzt sich nicht zurück.
 
 ## Verbindliche Projektregeln
 

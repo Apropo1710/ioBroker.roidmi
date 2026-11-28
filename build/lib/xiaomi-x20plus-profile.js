@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
 exports.getXiaomiX20PlusStatusText = getXiaomiX20PlusStatusText;
 /**
  * Xiaomi Robot Vacuum X20+ (xiaomi.vacuum.c102gl) MIoT profile.
@@ -31,6 +31,13 @@ exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = {
     childLock: { siid: 4, piid: 27 },
     carpetBoost: { siid: 4, piid: 12 },
     resumeAfterCharging: { siid: 4, piid: 11 }
+};
+/**
+ * Station properties read on the slow cycle. 4/41 is the low-water warning of the Dreame
+ * reference (0 none, 1–4 no water left, 5 low, 6 tank not installed); not yet confirmed on C102GL.
+ */
+exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = {
+    lowWaterWarning: { siid: 4, piid: 41 }
 };
 exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = {
     firstClean: { siid: 12, piid: 1 },

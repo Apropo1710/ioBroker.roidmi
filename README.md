@@ -62,8 +62,19 @@ roidmi.0
     ├── status     Roboterstatus, Akku, Verbrauchsmaterial, Einstellungen
     ├── control    Start, Pause, Station, Saugleistung, Reinigungsart, Wasserstufe, Teppich-Boost, Raumreinigung, Zeitpläne
     ├── rooms      Raumliste aus der Cloud-Karte
-    └── timing     Zeitpläne (roh, dekodiert, Zusammenfassung, Status)
+    ├── timing     Zeitpläne (roh, dekodiert, Zusammenfassung, Status)
+    └── water      Frischwasser der Station (Schätzung)
 ```
+
+**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Gelernt wird nur aus einem vollständigen Zyklus von „aufgefüllt“ bis „leer“. Wer vorher nachfüllt, ohne dass die Leer-Meldung kam, wird nicht erkannt; die Schätzung zeigt dann bis zur nächsten Leer-Meldung zu wenig an.
+
+| Datenpunkt | Bedeutung |
+|---|---|
+| `water.percent` / `water.liters` | geschätzter Füllstand |
+| `water.remainingArea` | geschätzte noch wischbare Fläche bei der aktuellen Wasserstufe |
+| `water.mlPerSquareMeter`, `water.learned`, `water.learnCycles` | Verbrauch je m² bei mittlerer Stufe, ob gelernt, aus wie vielen Zyklen |
+| `water.areaSinceRefill` | gewischte Fläche seit dem letzten Auffüllen |
+| `water.empty`, `water.lastRefill` | Leer-Meldung der Station, letztes erkanntes Auffüllen |
 
 **Verbindungsstatistik** je Roboter (gleitende Zeitfenster, zählt ohne zusätzliche Abfragen):
 
