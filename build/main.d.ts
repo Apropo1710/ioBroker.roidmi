@@ -74,6 +74,8 @@ declare class RoidmiAdapter extends Adapter {
     private static readonly CONNECTION_STATS_OBJECTS;
     private createConnectionStatsObjects;
     private loadConnectionStats;
+    private createCleanWaterObjects;
+    private updateCleanWater;
     private writeConnectionStats;
     private logAvailability;
     private onUnload;

@@ -66,6 +66,16 @@ export declare const XIAOMI_X20_PLUS_OPTIONAL_SETTINGS: {
         readonly piid: 11;
     };
 };
+/**
+ * Station properties read on the slow cycle. 4/41 is the low-water warning of the Dreame
+ * reference (0 none, 1–4 no water left, 5 low, 6 tank not installed); not yet confirmed on C102GL.
+ */
+export declare const XIAOMI_X20_PLUS_STATION_PROPERTIES: {
+    readonly lowWaterWarning: {
+        readonly siid: 4;
+        readonly piid: 41;
+    };
+};
 export declare const XIAOMI_X20_PLUS_LIFETIME_PROPERTIES: {
     readonly firstClean: {
         readonly siid: 12;

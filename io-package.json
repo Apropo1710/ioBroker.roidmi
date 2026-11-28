@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.79",
+    "version": "0.1.80",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.80": {
+        "en": "X20+: estimate of the station's clean water tank (x20Plus.water) that learns the water use per m² from full-to-empty cycles",
+        "de": "X20+: Schätzung des Frischwassertanks der Station (x20Plus.water), die den Verbrauch je m² aus Voll-bis-leer-Zyklen lernt"
+      },
       "0.1.79": {
         "en": "Warn only when a robot is unreachable for 5 minutes or more; shorter outages are logged at debug level and still counted",
         "de": "Warnung erst, wenn ein Roboter 5 Minuten oder länger nicht erreichbar ist; kürzere Aussetzer stehen im Debug-Log und werden weiter gezählt"
@@ -102,10 +106,6 @@
       "0.1.50": {
         "en": "Repair experimental miIO handshake reuse and avoid an unnecessary handshake for successful consecutive RPCs.",
         "de": "Experimentelle miIO-Handshake-Wiederverwendung repariert; bei aufeinanderfolgenden erfolgreichen RPCs entfällt der zusätzliche Handshake."
-      },
-      "0.1.49": {
-        "en": "Read and write X20+ mop water level from packed MIoT clean settings (SIID 4 / PIID 23), preserving unrelated setting bits.",
-        "de": "Wasserstufe des X20+ aus den gepackten MIoT-Reinigungseinstellungen (SIID 4 / PIID 23) lesen und schreiben; andere Einstellungsbits bleiben erhalten."
       }
     },
     "adminUI": {

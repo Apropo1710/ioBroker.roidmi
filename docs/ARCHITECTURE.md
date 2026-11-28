@@ -31,6 +31,7 @@ src/lib/
   xiaomi-room-cleaning.ts       Raumreinigungs-Payload SIID 4 / AIID 1, Reinigungsart-Bits
   xiaomi-room-clean-status.ts   prüft nach dem Befehl, ob die Reinigung tatsächlich startet
   xiaomi-cleaning-schedules.ts  Zeitpläne (SIID 8 / PIID 2) lesen, schalten, bearbeiten
+  x20-clean-water.ts            Schätzung des Frischwassertanks, Lernen des Verbrauchs je m²
 ```
 
 `build/` enthält das kompilierte JavaScript. Es wird nach jedem erfolgreichen CI-Lauf auf `main` automatisch neu erzeugt und committet (Workflow „Build distribution“).
