@@ -114,6 +114,18 @@ class CleanWaterEstimator {
         }
         return undefined;
     }
+    /**
+     * Manual "tank filled up" (button or voice command). A full tank is a known start, so
+     * the next empty report can be learned from. An empty report that is still active
+     * sets the estimate back to empty on the next poll.
+     */
+    refillManually(now = Date.now()) {
+        // The low-water warning is read every 5 minutes; a stale value must not mark the
+        // freshly filled tank as empty again before the next reading.
+        this.lastLowWater = undefined;
+        this.refill(now);
+        return { type: "refilledManually" };
+    }
     snapshot() {
         const remainingMl = Math.max(0, exports.CLEAN_WATER_TANK_ML - this.state.consumedMl);
         const perSquareMetre = this.mlPerSquareMetre * (exports.WATER_LEVEL_WEIGHT[this.lastWaterLevel] ?? 1);

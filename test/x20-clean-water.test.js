@@ -109,3 +109,26 @@ test("the estimate never reaches zero before the station reports empty", () => {
     assert.equal(estimator.snapshot().percent, 2);
     assert.equal(estimator.snapshot().empty, false);
 });
+
+test("manual refill resets to full and starts a learnable cycle", () => {
+    const estimator = new CleanWaterEstimator();
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    mopJob(estimator, 100);
+    assert.ok(estimator.snapshot().percent < 100);
+    assert.deepEqual(estimator.refillManually(), { type: "refilledManually" });
+    assert.equal(estimator.snapshot().percent, 100);
+    assert.equal(estimator.snapshot().areaSinceRefill, 0);
+    mopJob(estimator, 160);
+    const event = estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 160, fault: 107 });
+    assert.equal(event.learnedMlPerSquareMetre, 25);
+});
+
+test("a stale low-water warning does not empty a manually refilled tank", () => {
+    const estimator = new CleanWaterEstimator();
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0, lowWaterWarning: 2 });
+    assert.equal(estimator.snapshot().empty, true);
+    estimator.refillManually();
+    // fast poll without a new low-water reading
+    assert.equal(estimator.observe({ vacuumState: 6, cleaningArea: 0, fault: 0 }), undefined);
+    assert.equal(estimator.snapshot().percent, 100);
+});

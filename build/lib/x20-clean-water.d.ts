@@ -54,6 +54,8 @@ export type CleanWaterEvent = {
     weightedArea: number;
 } | {
     type: "refilled";
+} | {
+    type: "refilledManually";
 };
 interface PersistedState {
     consumedMl: number;
@@ -78,6 +80,12 @@ export declare class CleanWaterEstimator {
     get mlPerSquareMetre(): number;
     /** Feed one successful poll. Returns an event when the tank was reported empty or refilled. */
     observe(o: CleanWaterObservation, now?: number): CleanWaterEvent | undefined;
+    /**
+     * Manual "tank filled up" (button or voice command). A full tank is a known start, so
+     * the next empty report can be learned from. An empty report that is still active
+     * sets the estimate back to empty on the next poll.
+     */
+    refillManually(now?: number): CleanWaterEvent;
     snapshot(): CleanWaterSnapshot;
     private addMoppedArea;
     private markEmpty;
