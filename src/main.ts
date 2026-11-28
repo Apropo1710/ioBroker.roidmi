@@ -63,6 +63,7 @@ class RoidmiAdapter extends Adapter {
     private xiaomiCommandRunning = false;
     private xiaomiClient?: MiioClient;
     private xiaomiRoomCleanTracker?: RoomCleanObservationTracker;
+    private x20CleanWater?: CleanWaterEstimator;
     private readonly xiaomiMiioTrace: string[] = [];
     private stopping = false;
     private lastPollError = "";
@@ -850,6 +851,7 @@ class RoidmiAdapter extends Adapter {
         const x20Availability = new OutageReporter("Xiaomi X20+");
         const x20Stats = await this.loadConnectionStats("x20Plus");
         const cleanWater = CleanWaterEstimator.fromJson((await this.getStateAsync(prefix + "water.estimatorState"))?.val);
+        this.x20CleanWater = cleanWater;
         let lastFault: number | undefined;
         const poll = async (): Promise<void> => {
             if (this.stopping || this.xiaomiPollRunning || this.xiaomiCommandRunning) return;
@@ -1132,6 +1134,16 @@ class RoidmiAdapter extends Adapter {
                 await this.setStateAsync(`${robot}.control.refreshToken`, { val: false, ack: true });
                 return;
             }
+        }
+
+        if (id === `${this.namespace}.x20Plus.water.refilled`) {
+            if (state.val === true && this.x20CleanWater) {
+                this.x20CleanWater.refillManually();
+                this.log.info("Xiaomi X20+ clean water tank marked as refilled; estimate reset to full");
+                await this.updateCleanWater("x20Plus.", this.x20CleanWater);
+            }
+            await this.setStateAsync("x20Plus.water.refilled", { val: false, ack: true });
+            return;
         }
 
         const xiaomiControlPrefix = this.namespace + ".x20Plus.control.";
@@ -2310,6 +2322,15 @@ class RoidmiAdapter extends Adapter {
             ["lastRefill", "Last detected refill", "string", "date"],
             ["estimatorState", "Internal: estimator state", "string", "json"]
         ];
+        await this.setObjectNotExistsAsync(prefix + "water.refilled", {
+            type: "state",
+            common: {
+                name: { de: "Frischwassertank aufgefüllt", en: "Clean water tank refilled" },
+                type: "boolean", role: "button", read: true, write: true, def: false
+            },
+            native: {}
+        });
+        await this.subscribeStatesAsync(prefix + "water.refilled");
         for (const [id, name, type, role, unit] of objects) {
             await this.setObjectNotExistsAsync(prefix + "water." + id, {
                 type: "state",
@@ -2319,8 +2340,8 @@ class RoidmiAdapter extends Adapter {
         }
     }
 
-    private async updateCleanWater(prefix: string, estimator: CleanWaterEstimator, observation: CleanWaterObservation): Promise<void> {
-        const event = estimator.observe(observation);
+    private async updateCleanWater(prefix: string, estimator: CleanWaterEstimator, observation?: CleanWaterObservation): Promise<void> {
+        const event = observation ? estimator.observe(observation) : undefined;
         if (event?.type === "empty") {
             this.log.info(event.learnedMlPerSquareMetre !== undefined
                 ? `Xiaomi X20+ clean water tank reported empty after ${event.weightedArea} m² (weighted); water use now ${event.learnedMlPerSquareMetre.toFixed(1)} ml/m²`

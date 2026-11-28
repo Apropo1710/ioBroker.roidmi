@@ -66,7 +66,7 @@ roidmi.0
     └── water      Frischwasser der Station (Schätzung)
 ```
 
-**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Gelernt wird nur aus einem vollständigen Zyklus von „aufgefüllt“ bis „leer“. Wer vorher nachfüllt, ohne dass die Leer-Meldung kam, wird nicht erkannt; die Schätzung zeigt dann bis zur nächsten Leer-Meldung zu wenig an.
+**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Wer nachfüllt, bevor die Station „leer“ meldet, drückt `water.refilled` – den Knopf kann man auch per Sprachbefehl auslösen (z. B. im iot-Adapter als Gerät freigeben oder über eine Alexa-Routine mit einem Skript). Gelernt wird aus jedem Zyklus von „aufgefüllt“ (Knopf oder verschwundene Leer-Meldung) bis zur Leer-Meldung; dafür den Tank beim Nachfüllen ganz füllen.
 
 | Datenpunkt | Bedeutung |
 |---|---|
@@ -75,6 +75,7 @@ roidmi.0
 | `water.mlPerSquareMeter`, `water.learned`, `water.learnCycles` | Verbrauch je m² bei mittlerer Stufe, ob gelernt, aus wie vielen Zyklen |
 | `water.areaSinceRefill` | gewischte Fläche seit dem letzten Auffüllen |
 | `water.empty`, `water.lastRefill` | Leer-Meldung der Station, letztes erkanntes Auffüllen |
+| `water.refilled` | Knopf: Tank wurde aufgefüllt, Schätzung auf voll setzen |
 
 **Verbindungsstatistik** je Roboter (gleitende Zeitfenster, zählt ohne zusätzliche Abfragen):
 

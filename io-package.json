@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.80",
+    "version": "0.1.81",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.81": {
+        "en": "X20+: button x20Plus.water.refilled resets the clean water estimate after refilling (also usable by voice command)",
+        "de": "X20+: Knopf x20Plus.water.refilled setzt die Frischwasser-Schätzung nach dem Nachfüllen zurück (auch per Sprachbefehl nutzbar)"
+      },
       "0.1.80": {
         "en": "X20+: estimate of the station's clean water tank (x20Plus.water) that learns the water use per m² from full-to-empty cycles",
         "de": "X20+: Schätzung des Frischwassertanks der Station (x20Plus.water), die den Verbrauch je m² aus Voll-bis-leer-Zyklen lernt"
@@ -102,10 +106,6 @@
       "0.1.51": {
         "en": "Removed redundant Xiaomi X20+ stop control",
         "de": "Überflüssigen Stop-Datenpunkt des Xiaomi X20+ entfernt"
-      },
-      "0.1.50": {
-        "en": "Repair experimental miIO handshake reuse and avoid an unnecessary handshake for successful consecutive RPCs.",
-        "de": "Experimentelle miIO-Handshake-Wiederverwendung repariert; bei aufeinanderfolgenden erfolgreichen RPCs entfällt der zusätzliche Handshake."
       }
     },
     "adminUI": {

@@ -59,7 +59,8 @@ export interface CleanWaterSnapshot {
 
 export type CleanWaterEvent =
     | { type: "empty"; learnedMlPerSquareMetre?: number; weightedArea: number }
-    | { type: "refilled" };
+    | { type: "refilled" }
+    | { type: "refilledManually" };
 
 interface PersistedState {
     consumedMl: number;
@@ -153,6 +154,19 @@ export class CleanWaterEstimator {
             return { type: "refilled" };
         }
         return undefined;
+    }
+
+    /**
+     * Manual "tank filled up" (button or voice command). A full tank is a known start, so
+     * the next empty report can be learned from. An empty report that is still active
+     * sets the estimate back to empty on the next poll.
+     */
+    public refillManually(now = Date.now()): CleanWaterEvent {
+        // The low-water warning is read every 5 minutes; a stale value must not mark the
+        // freshly filled tank as empty again before the next reading.
+        this.lastLowWater = undefined;
+        this.refill(now);
+        return { type: "refilledManually" };
     }
 
     public snapshot(): CleanWaterSnapshot {

@@ -8,6 +8,7 @@ declare class RoidmiAdapter extends Adapter {
     private xiaomiCommandRunning;
     private xiaomiClient?;
     private xiaomiRoomCleanTracker?;
+    private x20CleanWater?;
     private readonly xiaomiMiioTrace;
     private stopping;
     private lastPollError;
