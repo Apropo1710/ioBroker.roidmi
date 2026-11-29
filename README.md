@@ -113,7 +113,7 @@ Details: [docs/ROOM_IMPORT.md](docs/ROOM_IMPORT.md).
 
 ## Entwicklung
 
-Voraussetzung: Node.js 22 oder neuer (getestet mit 22 und 24).
+Voraussetzungen: Node.js 22 oder neuer (getestet mit 22 und 24), js-controller 6.0.11 oder neuer, Admin 7.6.20 oder neuer.
 
 ```bash
 npm install
