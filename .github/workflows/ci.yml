@@ -13,11 +13,14 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node-version }}
       - name: Only one status file (see AGENTS.md)
         run: |
           bad=$(git ls-files | grep -iE '(^|/)[^/]*(status|handover|uebergabe|übergabe|plan|todo|progress)[^/]*\.(md|txt)$' | grep -vx 'STATUS.md' || true)

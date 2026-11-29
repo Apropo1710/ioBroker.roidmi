@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.81",
+    "version": "0.1.82",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.82": {
+        "en": "Requires Node.js 22 or newer; tested with Node.js 22 and 24",
+        "de": "Benötigt Node.js 22 oder neuer; getestet mit Node.js 22 und 24"
+      },
       "0.1.81": {
         "en": "X20+: button x20Plus.water.refilled resets the clean water estimate after refilling (also usable by voice command)",
         "de": "X20+: Knopf x20Plus.water.refilled setzt die Frischwasser-Schätzung nach dem Nachfüllen zurück (auch per Sprachbefehl nutzbar)"
@@ -102,10 +106,6 @@
       "0.1.54": {
         "en": "Added on-demand synchronization of Xiaomi X20+ cleaning schedules",
         "de": "Zeitpläne des Xiaomi X20+ können auf Abruf mit Xiaomi Home synchronisiert werden"
-      },
-      "0.1.51": {
-        "en": "Removed redundant Xiaomi X20+ stop control",
-        "de": "Überflüssigen Stop-Datenpunkt des Xiaomi X20+ entfernt"
       }
     },
     "adminUI": {
