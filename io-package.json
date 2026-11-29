@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.82",
+    "version": "0.1.83",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.83": {
+        "en": "Minimum versions as recommended by ioBroker: js-controller 6.0.11, admin 7.6.20, Node.js 22",
+        "de": "Mindestversionen nach ioBroker-Empfehlung: js-controller 6.0.11, Admin 7.6.20, Node.js 22"
+      },
       "0.1.82": {
         "en": "Requires Node.js 22 or newer; tested with Node.js 22 and 24",
         "de": "Benötigt Node.js 22 oder neuer; getestet mit Node.js 22 und 24"
@@ -102,10 +106,6 @@
       "0.1.64": {
         "en": "Added guarded editing of existing Roidmi EVE Plus cleaning schedules with conflict detection and robot read-back",
         "de": "Bestehende Reinigungszeitpläne des Roidmi EVE Plus können mit Konfliktprüfung und direkter Rückkontrolle bearbeitet werden"
-      },
-      "0.1.54": {
-        "en": "Added on-demand synchronization of Xiaomi X20+ cleaning schedules",
-        "de": "Zeitpläne des Xiaomi X20+ können auf Abruf mit Xiaomi Home synchronisiert werden"
       }
     },
     "adminUI": {
@@ -116,7 +116,17 @@
     "protectedNative": [
       "cloudSession"
     ],
-    "messagebox": true
+    "messagebox": true,
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.6.20"
+      }
+    ]
   },
   "native": {
     "host": "",
