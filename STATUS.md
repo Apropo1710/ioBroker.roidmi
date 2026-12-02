@@ -53,7 +53,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Raumreinigung in „Saugen vor Wischen“ und „Saugen und Wischen gleichzeitig“ | bestätigt |
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
-| Frischwasser-Schätzung mit Lernen aus Voll-bis-leer-Zyklen (`x20Plus.water`, 0.1.80), Knopf `water.refilled` für Nachfüllen vor der Leer-Meldung (0.1.81) | implementiert; Leer-Meldung der Station noch nicht beobachtet, siehe offene Punkte |
+| Frischwasser-Schätzung mit Lernen aus Voll-bis-leer-Zyklen (`x20Plus.water`, 0.1.80), Knopf `water.refilled` für Nachfüllen vor der Leer-Meldung (0.1.81) | bestätigt: erste Leer-Meldung am 02.12.2026 erkannt, gelernter Verbrauch 17,2 ml/m² nach 232,5 m² (gewichtet); Anzeige in HomePilot korrekt. Selbsttätiges Zurücksetzen beim Wegfall der Leer-Meldung noch nicht beobachtet |
 
 ## Offene Punkte
 
@@ -66,7 +66,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 3. **Firmware-Stand** der Testgeräte ist nicht dokumentiert. Bitlagen (z. B. X20+-Wasserstufe) sind nur für die getesteten Geräte belegt.
 4. **Mögliche Erweiterungen**, nicht begonnen: Reinigungsverlauf; Umbenennung des Adapters (der Name passt seit dem X20+ nicht mehr ganz; ändert alle Datenpunkt-IDs, erfordert Neueinrichtung der Instanz und Anpassung von HomePilot), sinnvoll spätestens bei Aufnahme ins offizielle ioBroker-Repository. Zonenreinigung wird nicht benötigt.
 5. **Aufteilung von `src/main.ts`** (rund 2.100 Zeilen) pro Roboter, wenn größere Erweiterungen anstehen.
-6. **Leer-Meldung des Frischwassertanks (X20+):** Welches Signal die Station bei leerem Tank liefert, ist nicht beobachtet. Als Kandidaten aus der Dreame-Referenz wertet der Adapter Fehlercode 105 oder 107 (`x20Plus.status.fault`) und Werte 1–4 der Eigenschaft 4/41 (`x20Plus.status.lowWaterWarning`). Beim nächsten leeren Tank im Log nach „reports fault code“ und „clean water tank“ sehen und die Zuordnung bestätigen oder korrigieren. Ohne passendes Signal lernt die Schätzung nicht und setzt sich nicht zurück.
+6. **Frischwassertank (X20+) nach dem Nachfüllen:** Am 02.12.2026 kam die Leer-Meldung über die Wassermangel-Warnung 4/41 (kein Fehlercode 105/107 im Log). Beim Nachfüllen prüfen, ob die Meldung von selbst verschwindet und die Schätzung zurückgesetzt wird (Log „clean water tank refilled (empty report cleared)“); den genauen Wert von `x20Plus.status.lowWaterWarning` bei leerem Tank noch nachtragen.
 
 ## Verbindliche Projektregeln
 
