@@ -5,6 +5,9 @@ declare class RoidmiAdapter extends Adapter {
     private xiaomiPollTimer?;
     private xiaomiScheduleTimer?;
     private xiaomiPollRunning;
+    /** Status reads shortly after accepted control commands (see lib/follow-up-poll). */
+    private eveFollowUp?;
+    private xiaomiFollowUp?;
     private xiaomiCommandRunning;
     private xiaomiClient?;
     private xiaomiRoomCleanTracker?;

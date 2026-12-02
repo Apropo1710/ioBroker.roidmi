@@ -31,6 +31,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Lokale Verbindung, Status-Polling (gebündelt, max. 6 Properties pro RPC) | bestätigt |
 | Start, Pause, Rückkehr zur Station | bestätigt |
 | Fortsetzen (`resume`) | implementiert, nicht separat bestätigt |
+| Statusabfrage einmalig 5 s und 15 s nach angenommenem Steuerbefehl (Start, Pause, Station, Stop, Raumreinigung; 0.1.84) | implementiert, nicht am Gerät bestätigt |
 | Raumreinigung (einzeln/mehrere Räume, SIID 14 / AIID 1) | bestätigt |
 | Karte und Räume über Xiaomi Cloud (manuell über `control.refreshMap`) | bestätigt |
 | Raumprofile (Saugstärke/Wasser pro Raum) aus den Kartendaten lesen | bestätigt – geändert werden sie bewusst nur in der Xiaomi-App |
@@ -48,6 +49,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Teppich-Boost (`carpetBoost`) | bestätigt |
 | Raumkarte/Räume über Xiaomi Cloud (`control.refreshRooms`) | bestätigt |
 | Raumreinigung: einzelne Räume, mehrere Räume (auch mehr als drei, verschiedene Kombinationen) | bestätigt |
+| Statusabfrage einmalig 5 s und 15 s nach angenommenem Start, Pause, Station oder Raumreinigung (0.1.84; Anlass: HomePilot zeigte „Reinigung läuft“ erst nach bis zu einer Minute); Startbeobachtung der Raumreinigung über 5 statt 3 Abfragen | implementiert, nicht am Gerät bestätigt |
 | Raumreinigung in „Saugen vor Wischen“ und „Saugen und Wischen gleichzeitig“ | bestätigt |
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
@@ -69,7 +71,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 ## Verbindliche Projektregeln
 
 - Zielgeräte sind Roidmi EVE Plus und Xiaomi X20+ – nicht mit anderen Modellen (z. B. Mova) verwechseln.
-- So wenige MIoT-RPCs wie möglich: keine zusätzlichen Poller für einzelne Datenpunkte, keine überlappenden Polls, Diagnose aus vorhandenen Antworten ableiten.
+- So wenige MIoT-RPCs wie möglich: keine zusätzlichen Poller für einzelne Datenpunkte, keine überlappenden Polls, Diagnose aus vorhandenen Antworten ableiten. Einzige Ausnahme: nach einem angenommenen Steuerbefehl genau zwei einmalige Status-Polls (5 s, 15 s, `lib/follow-up-poll.ts`); ein neuer Befehl ersetzt sie, nichts wiederholt sich von selbst.
 - Nur geänderte States schreiben; langsam veränderliche Werte seltener abfragen.
 - Adapter und Original-App müssen dieselben Einstellungen sehen (keine adaptereigenen Profile oder Kopien).
 - Beide Roboter bleiben unabhängig: Ein Fehler beim einen darf den anderen nicht beeinflussen.
