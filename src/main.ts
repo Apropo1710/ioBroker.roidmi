@@ -6,6 +6,7 @@ import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migrat
 import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
+import { FollowUpPoll } from "./lib/follow-up-poll";
 import { createRoomCleanObservationTracker, observeRoomCleanStatus, RoomCleanObservationTracker } from "./lib/xiaomi-room-clean-status";
 import { filterXiaomiHomeRooms } from "./lib/xiaomi-dreame-map";
 import { validateConfig, validateRoidmiConfig, validateXiaomiConfig, isRoidmiEnabled, isXiaomiEnabled } from "./lib/config";
@@ -60,6 +61,9 @@ class RoidmiAdapter extends Adapter {
     private xiaomiPollTimer?: NodeJS.Timeout;
     private xiaomiScheduleTimer?: NodeJS.Timeout;
     private xiaomiPollRunning = false;
+    /** Status reads shortly after accepted control commands (see lib/follow-up-poll). */
+    private eveFollowUp?: FollowUpPoll;
+    private xiaomiFollowUp?: FollowUpPoll;
     private xiaomiCommandRunning = false;
     private xiaomiClient?: MiioClient;
     private xiaomiRoomCleanTracker?: RoomCleanObservationTracker;
@@ -469,6 +473,7 @@ class RoidmiAdapter extends Adapter {
                 await this.writeConnectionStats("evePlus", eveStats);
             }
         };
+        this.eveFollowUp = new FollowUpPoll(() => poll());
 
         const baseIntervalMs = (config.pollIntervalSeconds ?? 30) * 1000;
         let consecutiveFailures = 0;
@@ -998,6 +1003,7 @@ class RoidmiAdapter extends Adapter {
                 await this.writeConnectionStats("x20Plus", x20Stats);
             }
         };
+        this.xiaomiFollowUp = new FollowUpPoll(() => poll());
         const schedule = (delay: number): void => {
             if (this.stopping) return;
             this.xiaomiPollTimer = setTimeout(async () => {
@@ -1488,7 +1494,9 @@ class RoidmiAdapter extends Adapter {
                                 await this.setStateAsync("x20Plus.control.cleanRoomsDiagnostic", { val: JSON.stringify(diagnostic), ack: true });
                                 const responseError = getActionResponseError(result);
                                 if (responseError) throw new Error(responseError);
-                                this.xiaomiRoomCleanTracker = createRoomCleanObservationTracker(baselineStatus, 3);
+                                // Five observations: two follow-up reads (5 s, 15 s) plus regular polls, so a
+                                // mop wash before the start does not end the observation too early.
+                                this.xiaomiRoomCleanTracker = createRoomCleanObservationTracker(baselineStatus, 5);
                                 const initialObservation = this.xiaomiRoomCleanTracker.state === "ambiguous"
                                     ? observeRoomCleanStatus(this.xiaomiRoomCleanTracker, baselineStatus)
                                     : { state: "pending", message: "MIoT accepted the room-clean action; waiting for normal status polling (execution not yet verified)." };
@@ -1496,6 +1504,7 @@ class RoidmiAdapter extends Adapter {
                                 const message = initialObservation.message + " via local MIoT. Response: " + JSON.stringify(result);
                                 this.log.info("Xiaomi X20+ " + message);
                                 await this.setStateAsync("x20Plus.control.cleanRoomsStatus", { val: message, ack: true });
+                                this.xiaomiFollowUp?.schedule();
                             } finally {
                                 this.xiaomiCommandRunning = false;
                             }
@@ -1562,6 +1571,7 @@ class RoidmiAdapter extends Adapter {
                                 }]);
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
+                            if (command === "start" || command === "pause" || command === "returnToDock") this.xiaomiFollowUp?.schedule();
                         } catch (error) {
                             this.log.warn(`Xiaomi X20+ ${command} command failed: ${error instanceof Error ? error.message : "unknown error"}`);
                         } finally {
@@ -2164,6 +2174,7 @@ class RoidmiAdapter extends Adapter {
             await this.setStateChangedAsync("evePlus.control.lastCommandStatus", { val: "Accepted by robot", ack: true });
             await this.setStateChangedAsync("evePlus.control.lastCommandTime", { val: new Date().toISOString(), ack: true });
             this.log.info("Robot command " + command + " accepted by " + (config.cloudControlEnabled ? "Xiaomi Cloud MIoT" : "local MIoT"));
+            this.eveFollowUp?.schedule();
             this.log.debug("MIoT action response: " + JSON.stringify(result));
         } catch (error) {
             const message = error instanceof Error ? error.message : "Unknown command error";
@@ -2387,6 +2398,8 @@ class RoidmiAdapter extends Adapter {
         if (this.timingTimer) clearTimeout(this.timingTimer);
         if (this.xiaomiPollTimer) clearTimeout(this.xiaomiPollTimer);
         if (this.xiaomiScheduleTimer) clearTimeout(this.xiaomiScheduleTimer);
+        this.eveFollowUp?.cancel();
+        this.xiaomiFollowUp?.cancel();
         this.setState("evePlus.info.connection", false, true);
         this.setState("x20Plus.info.connection", false, true);
         this.setState("info.connection", false, true);

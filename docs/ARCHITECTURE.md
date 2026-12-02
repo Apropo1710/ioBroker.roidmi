@@ -12,6 +12,7 @@ src/lib/
 
   miio-packet.ts                miIO-Paketformat (Header, AES-Verschlüsselung, Prüfsumme)
   miio-client.ts                lokaler UDP-RPC-Client (Handshake, Timeout, Antwortzuordnung)
+  follow-up-poll.ts             einmalige Status-Polls 5 s / 15 s nach angenommenem Steuerbefehl
   device-availability.ts        Neustart-Erkennung, Einstufung von Ausfällen fürs Log, Verbindungsstatistik (24 h / 7 Tage), Instanzstatus
   xiaomi-cloud-map.ts           Xiaomi-Cloud-Anmeldung (inkl. 2FA), MIoT über Cloud, Kartenabruf
 
@@ -46,6 +47,7 @@ src/lib/
 
 - Status wird gebündelt gelesen: EVE Plus höchstens 6 Properties pro RPC, X20+ in kleinen Gruppen (die Firmware verwirft zu große Antworten).
 - Langsam veränderliche Werte (Verbrauchsmaterial, optionale Einstellungen) werden seltener abgefragt.
+- Nach einem angenommenen Steuerbefehl (EVE Plus: alle über `sendAction`; X20+: Start, Pause, Station, Raumreinigung) läuft der normale Status-Poll einmalig nach 5 s und 15 s (`FollowUpPoll`, `lib/follow-up-poll.ts`), damit der neue Zustand nicht erst nach einem vollen Intervall erscheint. Kein eigener Poller; ein neuer Befehl ersetzt die beiden Termine, beim Beenden werden sie gelöscht.
 - Polls überlappen nicht. Bei einem Timeout gibt es genau einen zweiten Versuch; schlägt auch der fehl, verlängert sich das Intervall (exponentieller Backoff, max. 5 Minuten).
 - Meldung von Ausfällen (`OutageReporter`): Hat das Gerät während des Ausfalls neu gestartet, gibt es eine Info. Sonst wird erst gewarnt, wenn der Ausfall mindestens 5 Minuten dauert (`OUTAGE_WARN_AFTER_MS`), einmal pro Ausfall; die Wiederherstellung danach ist eine Info. Kürzere Ausfälle stehen nur im Debug-Log; die Zähler in `<roboter>.info` erfassen alle.
 - Nur geänderte Werte werden geschrieben (`setStateChangedAsync`).

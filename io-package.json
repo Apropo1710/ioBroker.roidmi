@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.83",
+    "version": "0.1.84",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.84": {
+        "en": "Status is read once 5 s and 15 s after an accepted control command (start, pause, dock, room cleaning), so the new robot state appears within seconds instead of up to one poll interval later",
+        "de": "Nach einem angenommenen Steuerbefehl (Start, Pause, Station, Raumreinigung) wird der Status einmalig nach 5 s und 15 s gelesen; der neue Zustand erscheint so nach Sekunden statt erst beim nächsten regulären Poll"
+      },
       "0.1.83": {
         "en": "Minimum versions as recommended by ioBroker: js-controller 6.0.11, admin 7.6.20, Node.js 22",
         "de": "Mindestversionen nach ioBroker-Empfehlung: js-controller 6.0.11, Admin 7.6.20, Node.js 22"
@@ -102,10 +106,6 @@
       "0.1.65": {
         "en": "Added optional automatic Roidmi EVE Plus schedule refresh with a configurable interval",
         "de": "Optionalen automatischen Abruf der Roidmi-EVE-Plus-Zeitpläne mit einstellbarem Intervall ergänzt"
-      },
-      "0.1.64": {
-        "en": "Added guarded editing of existing Roidmi EVE Plus cleaning schedules with conflict detection and robot read-back",
-        "de": "Bestehende Reinigungszeitpläne des Roidmi EVE Plus können mit Konfliktprüfung und direkter Rückkontrolle bearbeitet werden"
       }
     },
     "adminUI": {
