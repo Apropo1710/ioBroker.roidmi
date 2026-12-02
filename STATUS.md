@@ -66,7 +66,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 3. **Firmware-Stand** der Testgeräte ist nicht dokumentiert. Bitlagen (z. B. X20+-Wasserstufe) sind nur für die getesteten Geräte belegt.
 4. **Mögliche Erweiterungen**, nicht begonnen: Reinigungsverlauf; Umbenennung des Adapters (der Name passt seit dem X20+ nicht mehr ganz; ändert alle Datenpunkt-IDs, erfordert Neueinrichtung der Instanz und Anpassung von HomePilot), sinnvoll spätestens bei Aufnahme ins offizielle ioBroker-Repository. Zonenreinigung wird nicht benötigt.
 5. **Aufteilung von `src/main.ts`** (rund 2.100 Zeilen) pro Roboter, wenn größere Erweiterungen anstehen.
-6. **Frischwassertank (X20+) nach dem Nachfüllen:** Am 02.12.2026 kam die Leer-Meldung über die Wassermangel-Warnung 4/41 (kein Fehlercode 105/107 im Log). Beim Nachfüllen prüfen, ob die Meldung von selbst verschwindet und die Schätzung zurückgesetzt wird (Log „clean water tank refilled (empty report cleared)“); den genauen Wert von `x20Plus.status.lowWaterWarning` bei leerem Tank noch nachtragen.
+6. **Frischwassertank (X20+) nach dem Nachfüllen:** Am 02.12.2026 kam die Leer-Meldung über die Wassermangel-Warnung 4/41 mit Wert 1 (`fault` blieb 0). Beim Nachfüllen prüfen, ob die Meldung von selbst verschwindet und die Schätzung zurückgesetzt wird (Log „clean water tank refilled (empty report cleared)“).
 
 ## Verbindliche Projektregeln
 
