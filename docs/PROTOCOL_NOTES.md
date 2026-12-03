@@ -113,7 +113,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Kindersicherung | 4 / 27 | |
 | Verbrauchsmaterial | 9, 10, 11, 18 | alle 5 Minuten |
 | Lebenszeitwerte | 12 / 1–4 | |
-| Wassermangel-Warnung | 4 / 41 | alle 5 Minuten; nach Dreame-Referenz 0 keine, 1–4 kein Wasser, 5 wenig Wasser, 6 Tank fehlt. Am X20+ nachgewiesen: Wert 1 bei leerem Frischwassertank der Station, `fault` dabei 0 (02.12.2026) |
+| Wassermangel-Warnung | 4 / 41 | alle 5 Minuten; nach Dreame-Referenz 0 keine, 1–4 kein Wasser, 5 wenig Wasser, 6 Tank fehlt. Am X20+ nachgewiesen (02./03.12.2026): 1 bei leerem Frischwassertank (`fault` dabei 0); nach dem Nachfüllen zunächst 2, ohne Reinigung in der Nacht 0. Wann die Station neu prüft, ist nicht belegt – Vermutung: beim nächtlichen Neustart gegen 4 Uhr |
 | Zeitpläne | 8 / 2 | über Xiaomi Cloud, siehe unten |
 
 Fehlercodes für den Frischwassertank laut Dreame-Referenz: 105 (Frischwassertank), 107 (Frischwassertank leer). Am X20+ bei leerem Tank (02.12.2026) nicht aufgetreten – die Meldung kam allein über 4/41. Der Adapter wertet beide weiter aus und protokolliert jeden neuen Fehlercode als Info.
