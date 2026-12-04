@@ -97,6 +97,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Zur Ladestation | 3 / 1 | bestätigt |
 | Raumreinigung | 4 / 1 | bestätigt, siehe unten |
 | Verbrauchsmaterial zurücksetzen | 9, 10, 11, 18 / 1 | implementiert |
+| Selbstreinigung der Station | 2 / 10 (`start-eject`, „出仓“) | Hypothese, nicht bestätigt. Die Xiaomi-App beschreibt den Ablauf so: Roboter verlässt die Station, Station füllt Wasser nach, Nutzer reinigt Schale und Pad-Reiniger, nach 3 Minuten pumpt die Station ab, Roboter wird zurückgestellt. Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
 
 ### Properties
 

@@ -50,6 +50,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Raumkarte/Räume über Xiaomi Cloud (`control.refreshRooms`) | bestätigt |
 | Raumreinigung: einzelne Räume, mehrere Räume (auch mehr als drei, verschiedene Kombinationen) | bestätigt |
 | Statusabfrage einmalig 5 s und 15 s nach angenommenem Start, Pause, Station oder Raumreinigung (0.1.84; Anlass: HomePilot zeigte „Reinigung läuft“ erst nach bis zu einer Minute); Startbeobachtung der Raumreinigung über 5 statt 3 Abfragen | implementiert, nicht am Gerät bestätigt |
+| Selbstreinigung der Station (`control.stationSelfClean`, 0.1.85): MIoT 2/10 `start-eject`, nur wenn der Roboter in der Station steht (Status 6, 8, 13) | implementiert, nicht am Gerät bestätigt – Zuordnung ist eine Hypothese (die App-Funktion beginnt damit, dass der Roboter die Station verlässt und die Station Wasser nachfüllt) |
 | Raumreinigung in „Saugen vor Wischen“ und „Saugen und Wischen gleichzeitig“ | bestätigt |
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
