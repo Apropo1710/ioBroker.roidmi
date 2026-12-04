@@ -111,6 +111,22 @@ export const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>> = {
     23: "Fernsteuerung"
 };
 
+/**
+ * Station self-cleaning ("Selbstreinigung der Station"): undocumented Dreame action 4/4 with
+ * parameter 4/10 = "5,1". Source: Tasshack/dreame-vacuum issue #716, confirmed there by a user
+ * with xiaomi.vacuum.c102gl. The robot leaves the station, the station fills the tray with water
+ * and drains it after about three minutes.
+ */
+export const XIAOMI_X20_PLUS_STATION_SELF_CLEAN = { siid: 4, aiid: 4, in: [{ piid: 10, value: "5,1" }] } as const;
+
+/** Statuses in which the robot sits in the station (charging, charged, drying). */
+export const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[] = [6, 8, 13];
+
+/** The station self-cleaning sends the robot out of the station, so it may only start while docked. */
+export function canStartStationSelfClean(status: number | undefined): boolean {
+    return status !== undefined && XIAOMI_X20_PLUS_DOCKED_STATUSES.includes(status);
+}
+
 export function getXiaomiX20PlusStatusText(status: number): string {
     return XIAOMI_X20_PLUS_STATUS[status] ?? `Unbekannter Xiaomi-Status (${status})`;
 }

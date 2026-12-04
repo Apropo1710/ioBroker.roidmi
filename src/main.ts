@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -736,11 +736,11 @@ class RoidmiAdapter extends Adapter {
             { id: "resetFilter", name: "Reset filter life", siid: 11, aiid: 1 },
             { id: "resetMop", name: "Reset mop life", siid: 18, aiid: 1 },
             { id: "pause", name: "Pause cleaning", siid: 2, aiid: 2 },
-            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 }
+            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 },
+            { id: "stationSelfClean", name: "Start station self-cleaning (robot leaves, tray is filled and drained after ~3 min)", siid: 4, aiid: 4 }
         ];
-        // Remove the obsolete stop alias and the station self-cleaning test button (2/10 had no effect, 0.1.87).
+        // Remove the obsolete stop alias from existing installations.
         await this.delObjectAsync(prefix + "control.stop").catch(() => undefined);
-        await this.delObjectAsync(prefix + "control.stationSelfClean").catch(() => undefined);
         for (const control of x20Controls) {
             await this.setObjectNotExistsAsync(prefix + "control." + control.id, {
                 type: "state",
@@ -1544,10 +1544,19 @@ class RoidmiAdapter extends Adapter {
                 resetMop: { siid: 18, aiid: 1 },
                 start: { siid: 2, aiid: 1 },
                 pause: { siid: 2, aiid: 2 },
-                returnToDock: { siid: 3, aiid: 1 }
+                returnToDock: { siid: 3, aiid: 1 },
+                stationSelfClean: { siid: XIAOMI_X20_PLUS_STATION_SELF_CLEAN.siid, aiid: XIAOMI_X20_PLUS_STATION_SELF_CLEAN.aiid }
+            };
+            const actionInput: Record<string, unknown[]> = {
+                stationSelfClean: XIAOMI_X20_PLUS_STATION_SELF_CLEAN.in.map((entry) => ({ ...entry }))
             };
             if (command in actionMap) {
-                if (state.val === true) {
+                const dockedStatus = command === "stationSelfClean"
+                    ? (await this.getStateAsync("x20Plus.status.vacuumState"))?.val
+                    : undefined;
+                if (state.val === true && command === "stationSelfClean" && !canStartStationSelfClean(typeof dockedStatus === "number" ? dockedStatus : undefined)) {
+                    this.log.warn(`Xiaomi X20+ station self-cleaning skipped: robot is not in the station (status ${String(dockedStatus)})`);
+                } else if (state.val === true) {
                     if (!this.xiaomiClient || this.xiaomiCommandRunning || this.xiaomiPollRunning) {
                         this.log.warn("Xiaomi X20+ command skipped: device unavailable or another MIoT request is running");
                     } else {
@@ -1561,7 +1570,7 @@ class RoidmiAdapter extends Adapter {
                                     did: config.xiaomiDid!,
                                     siid: action.siid,
                                     aiid: action.aiid,
-                                    in: []
+                                    in: actionInput[command] ?? []
                                 }, async () => {
                                     await this.setStateAsync("evePlus.map.cloudSession", {
                                         val: this.encrypt(this.cloudMapClient.exportSession()), ack: true
@@ -1575,12 +1584,12 @@ class RoidmiAdapter extends Adapter {
                                         did: config.xiaomiDid,
                                         siid: action.siid,
                                         aiid: action.aiid,
-                                        in: []
+                                        in: actionInput[command] ?? []
                                     }
                                 }]);
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
-                            if (command === "start" || command === "pause" || command === "returnToDock") this.xiaomiFollowUp?.schedule();
+                            if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean") this.xiaomiFollowUp?.schedule();
                         } catch (error) {
                             this.log.warn(`Xiaomi X20+ ${command} command failed: ${error instanceof Error ? error.message : "unknown error"}`);
                         } finally {
