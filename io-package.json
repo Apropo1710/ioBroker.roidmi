@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.84",
+    "version": "0.1.85",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.85": {
+        "en": "X20+: button control.stationSelfClean starts the station self-cleaning (robot leaves the station; MIoT 2/10, not yet confirmed on the device); only while the robot is docked",
+        "de": "X20+: Knopf control.stationSelfClean startet die Selbstreinigung der Station (Roboter verlässt die Station; MIoT 2/10, am Gerät noch nicht bestätigt); nur wenn der Roboter in der Station steht"
+      },
       "0.1.84": {
         "en": "Status is read once 5 s and 15 s after an accepted control command (start, pause, dock, room cleaning), so the new robot state appears within seconds instead of up to one poll interval later",
         "de": "Nach einem angenommenen Steuerbefehl (Start, Pause, Station, Raumreinigung) wird der Status einmalig nach 5 s und 15 s gelesen; der neue Zustand erscheint so nach Sekunden statt erst beim nächsten regulären Poll"
@@ -102,10 +106,6 @@
       "0.1.66": {
         "en": "Added independent enable/disable and interval settings for automatic EVE Plus and Xiaomi X20+ schedule refresh",
         "de": "Getrennte Ein/Aus- und Intervall-Einstellungen für den automatischen Zeitplanabruf von EVE Plus und Xiaomi X20+ ergänzt"
-      },
-      "0.1.65": {
-        "en": "Added optional automatic Roidmi EVE Plus schedule refresh with a configurable interval",
-        "de": "Optionalen automatischen Abruf der Roidmi-EVE-Plus-Zeitpläne mit einstellbarem Intervall ergänzt"
       }
     },
     "adminUI": {

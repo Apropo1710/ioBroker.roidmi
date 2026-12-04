@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.canStartStationSelfClean = canStartStationSelfClean;
 exports.getXiaomiX20PlusStatusText = getXiaomiX20PlusStatusText;
 /**
  * Xiaomi Robot Vacuum X20+ (xiaomi.vacuum.c102gl) MIoT profile.
@@ -83,6 +84,12 @@ exports.XIAOMI_X20_PLUS_STATUS = {
     22: "Staubbehälter wird entleert",
     23: "Fernsteuerung"
 };
+/** Statuses in which the robot sits in the station (charging, charged, drying). */
+exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = [6, 8, 13];
+/** The station self-cleaning ejects the robot from the station, so it may only start while docked. */
+function canStartStationSelfClean(status) {
+    return status !== undefined && exports.XIAOMI_X20_PLUS_DOCKED_STATUSES.includes(status);
+}
 function getXiaomiX20PlusStatusText(status) {
     return exports.XIAOMI_X20_PLUS_STATUS[status] ?? `Unbekannter Xiaomi-Status (${status})`;
 }

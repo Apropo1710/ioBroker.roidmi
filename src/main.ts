@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, canStartStationSelfClean } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -736,7 +736,10 @@ class RoidmiAdapter extends Adapter {
             { id: "resetFilter", name: "Reset filter life", siid: 11, aiid: 1 },
             { id: "resetMop", name: "Reset mop life", siid: 18, aiid: 1 },
             { id: "pause", name: "Pause cleaning", siid: 2, aiid: 2 },
-            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 }
+            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 },
+            // Hypothesis: the app's "station self-cleaning" first ejects the robot (MIoT 2/10 start-eject);
+            // not yet confirmed on the device, see STATUS.md.
+            { id: "stationSelfClean", name: "Start station self-cleaning (robot leaves the station)", siid: 2, aiid: 10 }
         ];
         // Remove the obsolete stop alias from existing installations.
         await this.delObjectAsync(prefix + "control.stop").catch(() => undefined);
@@ -1535,10 +1538,16 @@ class RoidmiAdapter extends Adapter {
                 resetMop: { siid: 18, aiid: 1 },
                 start: { siid: 2, aiid: 1 },
                 pause: { siid: 2, aiid: 2 },
-                returnToDock: { siid: 3, aiid: 1 }
+                returnToDock: { siid: 3, aiid: 1 },
+                stationSelfClean: { siid: 2, aiid: 10 }
             };
             if (command in actionMap) {
-                if (state.val === true) {
+                const dockedStatus = command === "stationSelfClean"
+                    ? (await this.getStateAsync("x20Plus.status.vacuumState"))?.val
+                    : undefined;
+                if (state.val === true && command === "stationSelfClean" && !canStartStationSelfClean(typeof dockedStatus === "number" ? dockedStatus : undefined)) {
+                    this.log.warn(`Xiaomi X20+ station self-cleaning skipped: robot is not in the station (status ${String(dockedStatus)})`);
+                } else if (state.val === true) {
                     if (!this.xiaomiClient || this.xiaomiCommandRunning || this.xiaomiPollRunning) {
                         this.log.warn("Xiaomi X20+ command skipped: device unavailable or another MIoT request is running");
                     } else {
@@ -1571,7 +1580,7 @@ class RoidmiAdapter extends Adapter {
                                 }]);
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
-                            if (command === "start" || command === "pause" || command === "returnToDock") this.xiaomiFollowUp?.schedule();
+                            if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean") this.xiaomiFollowUp?.schedule();
                         } catch (error) {
                             this.log.warn(`Xiaomi X20+ ${command} command failed: ${error instanceof Error ? error.message : "unknown error"}`);
                         } finally {

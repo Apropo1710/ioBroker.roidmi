@@ -92,6 +92,14 @@ export const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>> = {
     23: "Fernsteuerung"
 };
 
+/** Statuses in which the robot sits in the station (charging, charged, drying). */
+export const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[] = [6, 8, 13];
+
+/** The station self-cleaning ejects the robot from the station, so it may only start while docked. */
+export function canStartStationSelfClean(status: number | undefined): boolean {
+    return status !== undefined && XIAOMI_X20_PLUS_DOCKED_STATUSES.includes(status);
+}
+
 export function getXiaomiX20PlusStatusText(status: number): string {
     return XIAOMI_X20_PLUS_STATUS[status] ?? `Unbekannter Xiaomi-Status (${status})`;
 }

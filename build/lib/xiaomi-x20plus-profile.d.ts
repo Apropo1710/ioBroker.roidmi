@@ -149,4 +149,8 @@ export declare const XIAOMI_X20_PLUS_PROPERTIES: {
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.
  */
 export declare const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>>;
+/** Statuses in which the robot sits in the station (charging, charged, drying). */
+export declare const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[];
+/** The station self-cleaning ejects the robot from the station, so it may only start while docked. */
+export declare function canStartStationSelfClean(status: number | undefined): boolean;
 export declare function getXiaomiX20PlusStatusText(status: number): string;

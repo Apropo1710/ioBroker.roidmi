@@ -711,7 +711,10 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
             { id: "resetFilter", name: "Reset filter life", siid: 11, aiid: 1 },
             { id: "resetMop", name: "Reset mop life", siid: 18, aiid: 1 },
             { id: "pause", name: "Pause cleaning", siid: 2, aiid: 2 },
-            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 }
+            { id: "returnToDock", name: "Return to dock / finish cleaning", siid: 3, aiid: 1 },
+            // Hypothesis: the app's "station self-cleaning" first ejects the robot (MIoT 2/10 start-eject);
+            // not yet confirmed on the device, see STATUS.md.
+            { id: "stationSelfClean", name: "Start station self-cleaning (robot leaves the station)", siid: 2, aiid: 10 }
         ];
         // Remove the obsolete stop alias from existing installations.
         await this.delObjectAsync(prefix + "control.stop").catch(() => undefined);
@@ -1581,10 +1584,17 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                 resetMop: { siid: 18, aiid: 1 },
                 start: { siid: 2, aiid: 1 },
                 pause: { siid: 2, aiid: 2 },
-                returnToDock: { siid: 3, aiid: 1 }
+                returnToDock: { siid: 3, aiid: 1 },
+                stationSelfClean: { siid: 2, aiid: 10 }
             };
             if (command in actionMap) {
-                if (state.val === true) {
+                const dockedStatus = command === "stationSelfClean"
+                    ? (await this.getStateAsync("x20Plus.status.vacuumState"))?.val
+                    : undefined;
+                if (state.val === true && command === "stationSelfClean" && !(0, xiaomi_x20plus_profile_1.canStartStationSelfClean)(typeof dockedStatus === "number" ? dockedStatus : undefined)) {
+                    this.log.warn(`Xiaomi X20+ station self-cleaning skipped: robot is not in the station (status ${String(dockedStatus)})`);
+                }
+                else if (state.val === true) {
                     if (!this.xiaomiClient || this.xiaomiCommandRunning || this.xiaomiPollRunning) {
                         this.log.warn("Xiaomi X20+ command skipped: device unavailable or another MIoT request is running");
                     }
@@ -1619,7 +1629,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                                     }]);
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
-                            if (command === "start" || command === "pause" || command === "returnToDock")
+                            if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean")
                                 this.xiaomiFollowUp?.schedule();
                         }
                         catch (error) {
