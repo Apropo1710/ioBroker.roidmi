@@ -97,7 +97,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Zur Ladestation | 3 / 1 | bestätigt |
 | Raumreinigung | 4 / 1 | bestätigt, siehe unten |
 | Verbrauchsmaterial zurücksetzen | 9, 10, 11, 18 / 1 | implementiert |
-| Selbstreinigung der Station | 2 / 10 (`start-eject`, „出仓“) | Hypothese, nicht bestätigt. Die Xiaomi-App beschreibt den Ablauf so: Roboter verlässt die Station, Station füllt Wasser nach, Nutzer reinigt Schale und Pad-Reiniger, nach 3 Minuten pumpt die Station ab, Roboter wird zurückgestellt. Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
+| Ausfahren (`start-eject`, „出仓“) | 2 / 10 | am X20+ getestet (04.12.2026, Roboter in der Station, über die Xiaomi-Cloud): Antwort `code: 0`, aber keine Reaktion – startet auch nicht die Selbstreinigung der Station. Die App-Funktion „Selbstreinigung der Station“ (Roboter verlässt die Station, Station füllt Wasser, pumpt nach 3 Minuten ab) hat in der Spec keine eigene Aktion; Kandidaten wie 4/48 „Custom command“ sind ohne Wertangabe und werden nicht auf Verdacht probiert. Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
 
 ### Properties
 
