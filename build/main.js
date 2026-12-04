@@ -832,6 +832,8 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         const cleanWater = x20_clean_water_1.CleanWaterEstimator.fromJson((await this.getStateAsync(prefix + "water.estimatorState"))?.val);
         this.x20CleanWater = cleanWater;
         let lastFault;
+        // Station self-cleaning investigation (0.1.88): log state changes until the pattern is known.
+        let lastTrace;
         const poll = async () => {
             if (this.stopping || this.xiaomiPollRunning || this.xiaomiCommandRunning)
                 return;
@@ -844,6 +846,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                 // leave room for larger values and avoid UDP response truncation.
                 const maxPropertiesPerRequest = 8;
                 const waterObservation = {};
+                const trace = {};
                 for (let offset = 0; offset < requestedFields.length; offset += maxPropertiesPerRequest) {
                     const batchFields = requestedFields.slice(offset, offset + maxPropertiesPerRequest);
                     const batchLabel = `Xiaomi X20+ batch ${Math.floor(offset / maxPropertiesPerRequest) + 1}/${Math.ceil(requestedFields.length / maxPropertiesPerRequest)} [${batchFields.map(([key, p]) => `${key}:s${p.siid}p${p.piid}`).join(", ")}]`;
@@ -915,6 +918,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                             }
                         }
                         if (item?.code === 0 && typeof item.value === "number") {
+                            trace[key === "status" ? "vacuumState" : key] = item.value;
                             if (key === "vacuumState")
                                 waterObservation.vacuumState = item.value;
                             else if (key === "cleaningArea")
@@ -957,6 +961,11 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                         }
                     }
                 }
+                const merged = { ...(lastTrace ?? {}), ...trace };
+                const traceLine = (0, xiaomi_x20plus_profile_1.formatX20PlusTrace)(lastTrace, merged);
+                if (traceLine)
+                    this.log.info(`Xiaomi X20+ state: ${traceLine}`);
+                lastTrace = merged;
                 if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
                     if (lastFault !== undefined && waterObservation.fault !== 0)
                         this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);

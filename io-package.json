@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.87",
+    "version": "0.1.88",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.88": {
+        "en": "X20+: reads base station status (4/25) and water self-check (4/54) and logs changes of status, task, work mode and station values (temporary, to identify the station self-cleaning)",
+        "de": "X20+: liest Stationsstatus (4/25) und Wasser-Selbstprüfung (4/54) mit und protokolliert Änderungen von Status, Auftrag, Arbeitsmodus und Stationswerten (vorübergehend, um die Selbstreinigung der Station zu erkennen)"
+      },
       "0.1.87": {
         "en": "X20+: removed control.stationSelfClean again – MIoT 2/10 is accepted by the robot but does not start the station self-cleaning",
         "de": "X20+: control.stationSelfClean wieder entfernt – MIoT 2/10 wird angenommen, startet die Selbstreinigung der Station aber nicht"
@@ -102,10 +106,6 @@
       "0.1.69": {
         "en": "Remove obsolete water-level diagnostic states (x20Plus.info.mopModeReadback, x20Plus.info.mopModeCloudReadback, x20Plus.control.readMopModeCloud); create the x20Plus.timing channel; clean up release notes and documentation. Default for automatic X20+ schedule sync in new instances is now off (60 minutes), matching the admin settings.",
         "de": "Veraltete Diagnose-Datenpunkte der Wasserstufen-Analyse entfernt (x20Plus.info.mopModeReadback, x20Plus.info.mopModeCloudReadback, x20Plus.control.readMopModeCloud); Kanal x20Plus.timing wird angelegt; Versionshinweise und Dokumentation bereinigt. Automatischer X20+-Zeitplanabgleich ist bei neuen Instanzen jetzt standardmäßig aus (60 Minuten), passend zur Admin-Oberfläche."
-      },
-      "0.1.68": {
-        "en": "Fix multi-room selection slot for Xiaomi X20+ room cleaning",
-        "de": "Mehrraum-Auswahlparameter für die Xiaomi-X20+-Raumreinigung korrigiert"
       }
     },
     "adminUI": {
