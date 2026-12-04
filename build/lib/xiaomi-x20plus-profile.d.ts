@@ -160,4 +160,22 @@ export declare function formatX20PlusTrace(previous: Record<string, number> | un
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.
  */
 export declare const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>>;
+/**
+ * Station self-cleaning ("Selbstreinigung der Station"): undocumented Dreame action 4/4 with
+ * parameter 4/10 = "5,1". Source: Tasshack/dreame-vacuum issue #716, confirmed there by a user
+ * with xiaomi.vacuum.c102gl. The robot leaves the station, the station fills the tray with water
+ * and drains it after about three minutes.
+ */
+export declare const XIAOMI_X20_PLUS_STATION_SELF_CLEAN: {
+    readonly siid: 4;
+    readonly aiid: 4;
+    readonly in: readonly [{
+        readonly piid: 10;
+        readonly value: "5,1";
+    }];
+};
+/** Statuses in which the robot sits in the station (charging, charged, drying). */
+export declare const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[];
+/** The station self-cleaning sends the robot out of the station, so it may only start while docked. */
+export declare function canStartStationSelfClean(status: number | undefined): boolean;
 export declare function getXiaomiX20PlusStatusText(status: number): string;

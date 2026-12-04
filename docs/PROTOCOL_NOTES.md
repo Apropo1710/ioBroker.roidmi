@@ -97,7 +97,8 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Zur Ladestation | 3 / 1 | bestätigt |
 | Raumreinigung | 4 / 1 | bestätigt, siehe unten |
 | Verbrauchsmaterial zurücksetzen | 9, 10, 11, 18 / 1 | implementiert |
-| Ausfahren (`start-eject`, „出仓“) | 2 / 10 | am X20+ getestet (04.12.2026, Roboter in der Station, über die Xiaomi-Cloud): Antwort `code: 0`, aber keine Reaktion – startet auch nicht die Selbstreinigung der Station. Die App-Funktion „Selbstreinigung der Station“ (Roboter verlässt die Station, Station füllt Wasser, pumpt nach 3 Minuten ab) hat in der Spec keine eigene Aktion; Kandidaten wie 4/48 „Custom command“ sind ohne Wertangabe und werden nicht auf Verdacht probiert. Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
+| Selbstreinigung der Station | 4 / 4, `in: [{piid: 10, value: "5,1"}]` | nicht in der Spec; aus https://github.com/Tasshack/dreame-vacuum/issues/716 (Dreame-Modelle, dort auch von einem Nutzer mit c102gl bestätigt). Ablauf laut App: Roboter verlässt die Station, Station füllt die Waschschale, pumpt nach etwa 3 Minuten ab; Roboter danach zurückstellen. Am eigenen X20+ noch nicht getestet |
+| Ausfahren (`start-eject`, „出仓“) | 2 / 10 | am X20+ getestet (04.12.2026, Roboter in der Station, über die Xiaomi-Cloud): Antwort `code: 0`, aber keine Reaktion – startet auch nicht die Selbstreinigung der Station. Die Selbstreinigung der Station läuft stattdessen über 4/4 (siehe oben). Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
 
 ### Properties
 

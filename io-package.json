@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.88",
+    "version": "0.1.89",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.89": {
+        "en": "X20+: control.stationSelfClean starts the station self-cleaning with action 4/4 and parameter '5,1' (from Tasshack/dreame-vacuum #716, confirmed there on c102gl); only while docked",
+        "de": "X20+: control.stationSelfClean startet die Selbstreinigung der Station mit Aktion 4/4 und Parameter „5,1“ (aus Tasshack/dreame-vacuum #716, dort auf c102gl bestätigt); nur in der Station"
+      },
       "0.1.88": {
         "en": "X20+: reads base station status (4/25) and water self-check (4/54) and logs changes of status, task, work mode and station values (temporary, to identify the station self-cleaning)",
         "de": "X20+: liest Stationsstatus (4/25) und Wasser-Selbstprüfung (4/54) mit und protokolliert Änderungen von Status, Auftrag, Arbeitsmodus und Stationswerten (vorübergehend, um die Selbstreinigung der Station zu erkennen)"
@@ -102,10 +106,6 @@
       "0.1.70": {
         "en": "Detect device restarts from the miIO handshake stamp. A short outage caused by a restart (the X20+ restarts every night) is logged as info instead of a warning; outages without restart still produce a warning, longer outages warn once and report recovery.",
         "de": "Geräteneustarts werden am Zeitstempel des miIO-Handshakes erkannt. Ein kurzer Ausfall durch einen Neustart (der X20+ startet jede Nacht neu) wird als Info statt als Warnung protokolliert; Ausfälle ohne Neustart erzeugen weiterhin eine Warnung, längere Ausfälle warnen einmal und melden die Wiederherstellung."
-      },
-      "0.1.69": {
-        "en": "Remove obsolete water-level diagnostic states (x20Plus.info.mopModeReadback, x20Plus.info.mopModeCloudReadback, x20Plus.control.readMopModeCloud); create the x20Plus.timing channel; clean up release notes and documentation. Default for automatic X20+ schedule sync in new instances is now off (60 minutes), matching the admin settings.",
-        "de": "Veraltete Diagnose-Datenpunkte der Wasserstufen-Analyse entfernt (x20Plus.info.mopModeReadback, x20Plus.info.mopModeCloudReadback, x20Plus.control.readMopModeCloud); Kanal x20Plus.timing wird angelegt; Versionshinweise und Dokumentation bereinigt. Automatischer X20+-Zeitplanabgleich ist bei neuen Instanzen jetzt standardmäßig aus (60 Minuten), passend zur Admin-Oberfläche."
       }
     },
     "adminUI": {
