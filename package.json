@@ -1,14 +1,19 @@
 {
   "name": "iobroker.roidmi",
-  "version": "0.1.85",
+  "version": "0.1.86",
   "description": "ioBroker adapter for Roidmi robot vacuums",
   "main": "build/main.js",
   "types": "build/main.d.ts",
+  "files": [
+    "build/",
+    "admin/",
+    "io-package.json",
+    "README.md"
+  ],
   "scripts": {
     "build": "tsc -p .",
     "test": "node --test",
-    "lint": "tsc --noEmit -p .",
-    "prepare": "npm run build"
+    "lint": "tsc --noEmit -p ."
   },
   "keywords": [
     "iobroker",
