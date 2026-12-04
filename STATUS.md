@@ -51,6 +51,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Raumreinigung: einzelne Räume, mehrere Räume (auch mehr als drei, verschiedene Kombinationen) | bestätigt |
 | Statusabfrage einmalig 5 s und 15 s nach angenommenem Start, Pause, Station oder Raumreinigung (0.1.84; Anlass: HomePilot zeigte „Reinigung läuft“ erst nach bis zu einer Minute); Startbeobachtung der Raumreinigung über 5 statt 3 Abfragen | implementiert, nicht am Gerät bestätigt |
 | Selbstreinigung der Station | nicht möglich: MIoT 2/10 `start-eject` wurde am 04.12.2026 angenommen (`code: 0`), am Gerät passierte nichts; Knopf in 0.1.87 wieder entfernt. Eine andere passende Aktion nennt die Spec nicht |
+| Selbstreinigung der Station erkennen (0.1.88, vorübergehende Diagnose): 4/25 und 4/54 werden im schnellen Poll mitgelesen, Änderungen von Status, Auftrag, Arbeitsmodus, Stationswerten und Wassermangel stehen als „Xiaomi X20+ state: …“ im Info-Log | Beobachtung läuft; nach Auswertung wird die Diagnose wieder entfernt bzw. durch eine Erkennung ersetzt (Ziel: Wasser der Selbstreinigung beim Frischwasser-Lernen berücksichtigen) |
 | Raumreinigung in „Saugen vor Wischen“ und „Saugen und Wischen gleichzeitig“ | bestätigt |
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |

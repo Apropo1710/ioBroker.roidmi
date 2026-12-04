@@ -65,8 +65,27 @@ export const XIAOMI_X20_PLUS_PROPERTIES = {
     waterboxStatus: { siid: 4, piid: 6 },
     taskStatus: { siid: 4, piid: 7 },
     dryLeftTime: { siid: 2, piid: 5 },
-    workMode: { siid: 4, piid: 1 }
+    workMode: { siid: 4, piid: 1 },
+    // Read for the station self-cleaning investigation (0.1.88): base station status and
+    // water fill/drain self-check. Meaning of the values is not known yet.
+    stationStatus: { siid: 4, piid: 25 },
+    waterSelfCheck: { siid: 4, piid: 54 }
 } as const satisfies Record<string, MiotPropertyRef>;
+
+/** Values logged on every change while investigating the station self-cleaning. */
+export const XIAOMI_X20_PLUS_TRACE_KEYS = ["vacuumState", "taskStatus", "workMode", "stationStatus", "waterSelfCheck", "lowWaterWarning"] as const;
+
+export function formatX20PlusTrace(previous: Record<string, number> | undefined, current: Record<string, number>): string | undefined {
+    const parts: string[] = [];
+    let changed = previous === undefined;
+    for (const key of XIAOMI_X20_PLUS_TRACE_KEYS) {
+        if (!(key in current)) continue;
+        const before = previous?.[key];
+        if (before !== undefined && before !== current[key]) changed = true;
+        parts.push(before !== undefined && before !== current[key] ? `${key} ${before}→${current[key]}` : `${key} ${current[key]}`);
+    }
+    return changed && parts.length ? parts.join(", ") : undefined;
+}
 
 /** Firmware status enum from the hardware-validated C102GL reference profile.
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.

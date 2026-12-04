@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -859,6 +859,8 @@ class RoidmiAdapter extends Adapter {
         const cleanWater = CleanWaterEstimator.fromJson((await this.getStateAsync(prefix + "water.estimatorState"))?.val);
         this.x20CleanWater = cleanWater;
         let lastFault: number | undefined;
+        // Station self-cleaning investigation (0.1.88): log state changes until the pattern is known.
+        let lastTrace: Record<string, number> | undefined;
         const poll = async (): Promise<void> => {
             if (this.stopping || this.xiaomiPollRunning || this.xiaomiCommandRunning) return;
             this.xiaomiPollRunning = true;
@@ -870,6 +872,7 @@ class RoidmiAdapter extends Adapter {
                 // leave room for larger values and avoid UDP response truncation.
                 const maxPropertiesPerRequest = 8;
                 const waterObservation: CleanWaterObservation = {};
+                const trace: Record<string, number> = {};
                 for (let offset = 0; offset < requestedFields.length; offset += maxPropertiesPerRequest) {
                     const batchFields = requestedFields.slice(offset, offset + maxPropertiesPerRequest);
                     const batchLabel = `Xiaomi X20+ batch ${Math.floor(offset / maxPropertiesPerRequest) + 1}/${Math.ceil(requestedFields.length / maxPropertiesPerRequest)} [${batchFields.map(([key, p]) => `${key}:s${p.siid}p${p.piid}`).join(", ")}]`;
@@ -934,6 +937,7 @@ class RoidmiAdapter extends Adapter {
                         }
                     }
                     if (item?.code === 0 && typeof item.value === "number") {
+                        trace[key === "status" ? "vacuumState" : key] = item.value;
                         if (key === "vacuumState") waterObservation.vacuumState = item.value;
                         else if (key === "cleaningArea") waterObservation.cleaningArea = item.value;
                         else if (key === "fault") waterObservation.fault = item.value;
@@ -971,6 +975,10 @@ class RoidmiAdapter extends Adapter {
                     }
                     }
                 }
+                const merged = { ...(lastTrace ?? {}), ...trace };
+                const traceLine = formatX20PlusTrace(lastTrace, merged);
+                if (traceLine) this.log.info(`Xiaomi X20+ state: ${traceLine}`);
+                lastTrace = merged;
                 if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
                     if (lastFault !== undefined && waterObservation.fault !== 0) this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);
                     lastFault = waterObservation.fault;
