@@ -74,6 +74,13 @@ declare class RoidmiAdapter extends Adapter {
      * js-controller restart the adapter, which then uses the new token. The token is never logged.
      */
     private refreshTokenFromCloud;
+    /** Reads the X20+ status (2/1) locally; undefined if the robot does not answer. */
+    private readXiaomiVacuumState;
+    /**
+     * Sends the station self-cleaning locally. A missing answer is retried, but only after the
+     * robot has been read back as still docked, so a command that did arrive is never repeated.
+     */
+    private sendLocalStationSelfClean;
     /** Waits until a running X20+ status poll has finished, at most maxMs. */
     private waitForXiaomiPollIdle;
     private setRobotConnection;

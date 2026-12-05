@@ -1619,16 +1619,12 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                             if ((0, xiaomi_x20plus_profile_1.isXiaomiX20PlusLocalOnlyAction)(command)) {
                                 // Not in the published spec: the Xiaomi Cloud validates against the spec and
                                 // rejects it (-704040005), so it is sent locally like the room cleaning.
-                                actionResult = await this.xiaomiClient.call("action", {
+                                actionResult = await this.sendLocalStationSelfClean(config.xiaomiDid, {
                                     did: config.xiaomiDid,
                                     siid: action.siid,
                                     aiid: action.aiid,
                                     in: actionInput[command] ?? []
-                                }, undefined, true);
-                                this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
-                                const responseError = (0, roidmi_actions_1.getActionResponseError)(actionResult);
-                                if (responseError)
-                                    throw new Error(responseError);
+                                });
                             }
                             else if (this.cloudMapClient.hasSession()) {
                                 actionResult = await this.cloudMapClient.callAction(config.cloudCountry || "de", {
@@ -2409,6 +2405,57 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         catch (error) {
             await report(`Failed: ${error instanceof Error ? error.message : String(error)}`, "warn");
         }
+    }
+    /** Reads the X20+ status (2/1) locally; undefined if the robot does not answer. */
+    async readXiaomiVacuumState(did) {
+        try {
+            const result = await this.xiaomiClient.call("get_properties", [{ did, siid: 2, piid: 1 }]);
+            const item = Array.isArray(result) ? result[0] : undefined;
+            return item?.code === 0 && typeof item.value === "number" ? item.value : undefined;
+        }
+        catch {
+            return undefined;
+        }
+    }
+    /**
+     * Sends the station self-cleaning locally. A missing answer is retried, but only after the
+     * robot has been read back as still docked, so a command that did arrive is never repeated.
+     */
+    async sendLocalStationSelfClean(did, request) {
+        let lastError;
+        for (let attempt = 1; attempt <= xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS; attempt++) {
+            if (attempt > 1) {
+                let docked;
+                for (let read = 0; read < xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS && docked === undefined && !this.stopping; read++) {
+                    await new Promise((resolve) => setTimeout(resolve, xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS));
+                    docked = await this.readXiaomiVacuumState(did);
+                }
+                const decision = (0, xiaomi_x20plus_profile_1.decideStationSelfCleanRetry)(docked);
+                if (decision === "started") {
+                    this.log.info(`Xiaomi X20+ stationSelfClean: no answer, but the robot left the station (status ${String(docked)}); not resending`);
+                    return undefined;
+                }
+                if (decision === "unknown")
+                    throw new Error("no answer and robot status unreadable; not resending to avoid a duplicate command");
+                this.log.info(`Xiaomi X20+ stationSelfClean: no answer, robot still in the station; attempt ${attempt}/${xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS}`);
+            }
+            try {
+                const result = await this.xiaomiClient.call("action", request, undefined, true);
+                this.log.info(`Xiaomi X20+ stationSelfClean command sent via local MIoT (4/4), attempt ${attempt}; response: ${JSON.stringify(result)}`);
+                const responseError = (0, roidmi_actions_1.getActionResponseError)(result);
+                // The robot answered; a rejection is final and not retried.
+                if (responseError)
+                    throw Object.assign(new Error(responseError), { final: true });
+                return result;
+            }
+            catch (error) {
+                if (error.final || this.stopping)
+                    throw error;
+                lastError = error;
+                this.log.info(`Xiaomi X20+ stationSelfClean attempt ${attempt} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+            }
+        }
+        throw lastError instanceof Error ? lastError : new Error("station self-cleaning failed");
     }
     /** Waits until a running X20+ status poll has finished, at most maxMs. */
     async waitForXiaomiPollIdle(maxMs) {

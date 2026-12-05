@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.90",
+    "version": "0.1.91",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.91": {
+        "en": "X20+: station self-cleaning confirmed on the device; an unanswered command is retried up to two times, but only after the robot is read back as still docked",
+        "de": "X20+: Selbstreinigung der Station am Gerät bestätigt; bleibt die Antwort aus, wird bis zu zweimal wiederholt, aber nur, wenn der Roboter nachweislich noch in der Station steht"
+      },
       "0.1.90": {
         "en": "X20+: station self-cleaning is sent locally (the Xiaomi Cloud rejected 4/4 with -704040005); buttons wait up to 15 s for a running status poll instead of being dropped",
         "de": "X20+: Selbstreinigung der Station wird lokal gesendet (die Xiaomi-Cloud lehnte 4/4 mit -704040005 ab); Knöpfe warten bis zu 15 s auf eine laufende Statusabfrage, statt verworfen zu werden"
@@ -102,10 +106,6 @@
       "0.1.72": {
         "en": "Connection statistics now use rolling windows instead of daily counters: info.timeouts24h/7d, info.failedPolls24h/7d, info.restarts24h/7d. The daily states of 0.1.71 are removed.",
         "de": "Verbindungsstatistik mit gleitenden Zeitfenstern statt Tageszählern: info.timeouts24h/7d, info.failedPolls24h/7d, info.restarts24h/7d. Die Tageswerte aus 0.1.71 werden entfernt."
-      },
-      "0.1.71": {
-        "en": "Instance-level info.connection (all enabled robots reachable) so the admin shows the connection status. New per-robot statistics: info.timeoutsToday, info.failedPollsToday, info.restartsToday, info.lastRestart (no additional requests).",
-        "de": "info.connection auf Instanzebene (alle aktivierten Roboter erreichbar), damit der Admin den Verbindungsstatus anzeigt. Neue Statistik je Roboter: info.timeoutsToday, info.failedPollsToday, info.restartsToday, info.lastRestart (ohne zusätzliche Abfragen)."
       }
     },
     "adminUI": {

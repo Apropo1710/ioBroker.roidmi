@@ -175,6 +175,15 @@ export declare const XIAOMI_X20_PLUS_STATION_SELF_CLEAN: {
     }];
 };
 export declare function isXiaomiX20PlusLocalOnlyAction(command: string): boolean;
+/** Station self-cleaning: send attempts in total, status reads before each retry and the pause before each read. */
+export declare const XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = 3;
+export declare const XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = 3;
+export declare const XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = 3000;
+/**
+ * After an unanswered self-cleaning command: resend only if the robot is read back as docked.
+ * A different status means the command arrived; no status means the outcome is unknown.
+ */
+export declare function decideStationSelfCleanRetry(status: number | undefined): "resend" | "started" | "unknown";
 /** How long a button press waits for a running status poll before it is dropped. */
 export declare const XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = 15000;
 /** Statuses in which the robot sits in the station (charging, charged, drying). */
