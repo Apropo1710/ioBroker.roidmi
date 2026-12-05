@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -583,6 +583,18 @@ class RoidmiAdapter extends Adapter {
             ["info.pollCount", "Xiaomi X20+ successful poll count", "number", "value"],
             ["info.cleanSettingReadback", "Raw local MIoT read result for packed clean settings (SIID 4 / PIID 23)", "string", "json"]
         ] as const;
+        await this.setObjectNotExistsAsync(prefix + "status.lastStationSelfClean", {
+            type: "state",
+            common: {
+                name: { de: "Letzte Selbstreinigung der Station", en: "Last station self-cleaning" },
+                type: "string", role: "date", read: true, write: false, def: ""
+            },
+            native: {}
+        });
+        // Diagnostic states of the self-cleaning investigation (0.1.88) are no longer read.
+        for (const obsolete of ["status.stationStatus", "status.waterSelfCheck"]) {
+            await this.delObjectAsync(prefix + obsolete).catch(() => undefined);
+        }
         for (const [id, name, type, role] of infoStates) {
             const objectId = prefix + id;
             await this.setObjectNotExistsAsync(objectId, {
@@ -859,8 +871,6 @@ class RoidmiAdapter extends Adapter {
         const cleanWater = CleanWaterEstimator.fromJson((await this.getStateAsync(prefix + "water.estimatorState"))?.val);
         this.x20CleanWater = cleanWater;
         let lastFault: number | undefined;
-        // Station self-cleaning investigation (0.1.88): log state changes until the pattern is known.
-        let lastTrace: Record<string, number> | undefined;
         const poll = async (): Promise<void> => {
             if (this.stopping || this.xiaomiPollRunning || this.xiaomiCommandRunning) return;
             this.xiaomiPollRunning = true;
@@ -872,7 +882,6 @@ class RoidmiAdapter extends Adapter {
                 // leave room for larger values and avoid UDP response truncation.
                 const maxPropertiesPerRequest = 8;
                 const waterObservation: CleanWaterObservation = {};
-                const trace: Record<string, number> = {};
                 for (let offset = 0; offset < requestedFields.length; offset += maxPropertiesPerRequest) {
                     const batchFields = requestedFields.slice(offset, offset + maxPropertiesPerRequest);
                     const batchLabel = `Xiaomi X20+ batch ${Math.floor(offset / maxPropertiesPerRequest) + 1}/${Math.ceil(requestedFields.length / maxPropertiesPerRequest)} [${batchFields.map(([key, p]) => `${key}:s${p.siid}p${p.piid}`).join(", ")}]`;
@@ -937,7 +946,6 @@ class RoidmiAdapter extends Adapter {
                         }
                     }
                     if (item?.code === 0 && typeof item.value === "number") {
-                        trace[key === "status" ? "vacuumState" : key] = item.value;
                         if (key === "vacuumState") waterObservation.vacuumState = item.value;
                         else if (key === "cleaningArea") waterObservation.cleaningArea = item.value;
                         else if (key === "fault") waterObservation.fault = item.value;
@@ -975,10 +983,10 @@ class RoidmiAdapter extends Adapter {
                     }
                     }
                 }
-                const merged = { ...(lastTrace ?? {}), ...trace };
-                const traceLine = formatX20PlusTrace(lastTrace, merged);
-                if (traceLine) this.log.info(`Xiaomi X20+ state: ${traceLine}`);
-                lastTrace = merged;
+                if (waterObservation.vacuumState !== undefined && cleanWater.observeVacuumState(waterObservation.vacuumState)) {
+                    this.log.info("Xiaomi X20+ station self-cleaning detected");
+                    await this.setStateAsync(prefix + "status.lastStationSelfClean", { val: new Date().toISOString(), ack: true });
+                }
                 if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
                     if (lastFault !== undefined && waterObservation.fault !== 0) this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);
                     lastFault = waterObservation.fault;
@@ -2414,6 +2422,7 @@ class RoidmiAdapter extends Adapter {
             ["learned", "Water use learned from at least one full-to-empty cycle", "boolean", "indicator"],
             ["learnCycles", "Full-to-empty cycles learned from", "number", "value"],
             ["areaSinceRefill", "Mopped area since the last refill", "number", "value", "m²"],
+            ["selfCleansSinceRefill", "Station self-cleanings since the last refill", "number", "value"],
             ["empty", "Station reports the clean water tank as empty", "boolean", "indicator.alarm"],
             ["lastRefill", "Last detected refill", "string", "date"],
             ["estimatorState", "Internal: estimator state", "string", "json"]
@@ -2453,6 +2462,7 @@ class RoidmiAdapter extends Adapter {
         await this.setStateChangedAsync(prefix + "water.learned", { val: snapshot.learned, ack: true });
         await this.setStateChangedAsync(prefix + "water.learnCycles", { val: snapshot.learnCycles, ack: true });
         await this.setStateChangedAsync(prefix + "water.areaSinceRefill", { val: snapshot.areaSinceRefill, ack: true });
+        await this.setStateChangedAsync(prefix + "water.selfCleansSinceRefill", { val: snapshot.selfCleansSinceRefill, ack: true });
         await this.setStateChangedAsync(prefix + "water.empty", { val: snapshot.empty, ack: true });
         await this.setStateChangedAsync(prefix + "water.lastRefill", { val: snapshot.lastRefill, ack: true });
         await this.setStateChangedAsync(prefix + "water.estimatorState", { val: estimator.toJson(), ack: true });

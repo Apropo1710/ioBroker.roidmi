@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-    CleanWaterEstimator, isMopping, isCleanWaterEmptySignal, DEFAULT_ML_PER_SQUARE_METRE
+    CleanWaterEstimator, isMopping, isCleanWaterEmptySignal, DEFAULT_ML_PER_SQUARE_METRE, ML_PER_STATION_SELF_CLEAN
 } = require("../build/lib/x20-clean-water.js");
 
 const MOP = { vacuumState: 12, cleaningMode: 0, waterLevel: 2, fault: 0, lowWaterWarning: 0 };
@@ -131,4 +131,34 @@ test("a stale low-water warning does not empty a manually refilled tank", () => 
     // fast poll without a new low-water reading
     assert.equal(estimator.observe({ vacuumState: 6, cleaningArea: 0, fault: 0 }), undefined);
     assert.equal(estimator.snapshot().percent, 100);
+});
+
+test("a station self-cleaning is counted once, not on adapter start, and its water is left out of learning", () => {
+    const estimator = new CleanWaterEstimator({ cycleFromRefill: true });
+    // Adapter starts during a self-cleaning: only remembered.
+    assert.equal(estimator.observeVacuumState(30), false);
+    assert.equal(estimator.observeVacuumState(30), false);
+    assert.equal(estimator.observeVacuumState(13), false);
+    // Real run as seen on the device: 13 -> 30 -> 5 -> 13.
+    assert.equal(estimator.observeVacuumState(30), true);
+    assert.equal(estimator.observeVacuumState(30), false);
+    assert.equal(estimator.observeVacuumState(5), false);
+    assert.equal(estimator.observeVacuumState(13), false);
+    const snap = estimator.snapshot();
+    assert.equal(snap.selfCleansSinceRefill, 1);
+    assert.equal(snap.liters, (4000 - ML_PER_STATION_SELF_CLEAN) / 1000);
+    // 185 m² mopped, then empty: (4000 - 300) / 185 = 20 ml/m².
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    mopJob(estimator, 185);
+    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 185, fault: 105 }).learnedMlPerSquareMetre, 20);
+    // Refill resets the count.
+    estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
+    assert.equal(estimator.snapshot().selfCleansSinceRefill, 0);
+});
+
+test("the self-cleaning count survives a restart", () => {
+    const estimator = new CleanWaterEstimator();
+    estimator.observeVacuumState(13);
+    estimator.observeVacuumState(30);
+    assert.equal(CleanWaterEstimator.fromJson(estimator.toJson()).snapshot().selfCleansSinceRefill, 1);
 });

@@ -9,7 +9,11 @@
  *   the learned factor.
  * - Empty: the station reports an empty clean water tank (candidate signals, see
  *   isCleanWaterEmptySignal). When that report disappears, the tank was refilled.
- * - Learning: on an empty report after a known refill, factor = 4000 ml / weighted area.
+ * - Station self-cleaning (status 30): each one uses a fixed estimate of water. It is not
+ *   learned, because one empty report cannot separate it from the mopping factor; the
+ *   mopping factor is learned from the water left after the self-cleanings.
+ * - Learning: on an empty report after a known refill,
+ *   factor = (4000 ml - self-cleanings × estimate) / weighted area.
  */
 export declare const CLEAN_WATER_TANK_ML = 4000;
 /** Xiaomi: a full 4 l tank mops up to 280 m². Used until the first learned value. */
@@ -18,6 +22,11 @@ export declare const DEFAULT_ML_PER_SQUARE_METRE: number;
 export declare const WATER_LEVEL_WEIGHT: Readonly<Record<number, number>>;
 /** Cycles with less weighted area are too short to learn from (e.g. tank was not full). */
 export declare const MIN_LEARNING_AREA = 20;
+/**
+ * Estimated water per station self-cleaning (tray filled once, then drained). Not measured;
+ * a starting value until the user measures it.
+ */
+export declare const ML_PER_STATION_SELF_CLEAN = 300;
 /**
  * Candidate signals for "clean water tank empty", taken from the Dreame reference integration
  * (C102GL is Dreame-based): fault 105 (clean water tank), 107 (clean water tank dry), and the
@@ -45,6 +54,7 @@ export interface CleanWaterSnapshot {
     learned: boolean;
     learnCycles: number;
     areaSinceRefill: number;
+    selfCleansSinceRefill: number;
     empty: boolean;
     lastRefill: string;
 }
@@ -64,6 +74,7 @@ interface PersistedState {
     learnedMlPerSquareMetre?: number;
     learnCycles: number;
     cycleFromRefill: boolean;
+    selfCleans: number;
     empty: boolean;
     lastRefill: string;
 }
@@ -73,11 +84,18 @@ export declare class CleanWaterEstimator {
     private lastArea?;
     private lastWaterLevel;
     private lastLowWater?;
+    private lastVacuumState?;
     private initialized;
     constructor(persisted?: Partial<PersistedState>);
     static fromJson(json: unknown): CleanWaterEstimator;
     toJson(): string;
     get mlPerSquareMetre(): number;
+    /**
+     * Feed the vacuum state of one successful poll. Returns true when a station self-cleaning
+     * starts (change to status 30); its water is then counted. The first state after an
+     * adapter start is only remembered, so a restart during a self-cleaning does not count twice.
+     */
+    observeVacuumState(vacuumState: number): boolean;
     /** Feed one successful poll. Returns an event when the tank was reported empty or refilled. */
     observe(o: CleanWaterObservation, now?: number): CleanWaterEvent | undefined;
     /**
