@@ -21,3 +21,11 @@ test('unanswered self-cleaning is resent only while the robot is still docked', 
   for (const away of [1, 2, 3, 5, 7, 22]) assert.equal(decideStationSelfCleanRetry(away), 'started', String(away));
   assert.equal(decideStationSelfCleanRetry(undefined), 'unknown');
 });
+
+test('a consumable reset reads back exactly that consumable', () => {
+  const { getX20PlusResetReadback } = require('../build/lib/xiaomi-x20plus-profile.js');
+  assert.deepEqual(getX20PlusResetReadback('resetFilter').map(([key]) => key).sort(), ['filterLeft', 'filterLife']);
+  assert.deepEqual(getX20PlusResetReadback('resetMainBrush').map(([key]) => key).sort(), ['mainBrushLeft', 'mainBrushLife']);
+  assert.deepEqual(getX20PlusResetReadback('resetMop').map(([key]) => key).sort(), ['mopLeft', 'mopLife']);
+  assert.deepEqual(getX20PlusResetReadback('start'), []);
+});

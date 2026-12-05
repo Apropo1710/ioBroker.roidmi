@@ -9,7 +9,7 @@
  *   the learned factor.
  * - Empty: the station reports an empty clean water tank (candidate signals, see
  *   isCleanWaterEmptySignal). When that report disappears, the tank was refilled.
- * - Station self-cleaning (status 30): each one uses a fixed estimate of water. It is not
+ * - Station self-cleaning (status 30): each one uses a fixed, measured amount of water. It is not
  *   learned, because one empty report cannot separate it from the mopping factor; the
  *   mopping factor is learned from the water left after the self-cleanings.
  * - Learning: on an empty report after a known refill,
@@ -22,11 +22,8 @@ export declare const DEFAULT_ML_PER_SQUARE_METRE: number;
 export declare const WATER_LEVEL_WEIGHT: Readonly<Record<number, number>>;
 /** Cycles with less weighted area are too short to learn from (e.g. tank was not full). */
 export declare const MIN_LEARNING_AREA = 20;
-/**
- * Estimated water per station self-cleaning (tray filled once, then drained). Not measured;
- * a starting value until the user measures it.
- */
-export declare const ML_PER_STATION_SELF_CLEAN = 300;
+/** Water per station self-cleaning, measured by the user on the X20+ (05.12.2026). */
+export declare const ML_PER_STATION_SELF_CLEAN = 200;
 /**
  * Candidate signals for "clean water tank empty", taken from the Dreame reference integration
  * (C102GL is Dreame-based): fault 105 (clean water tank), 107 (clean water tank dry), and the

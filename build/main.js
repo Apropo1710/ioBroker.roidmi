@@ -1660,6 +1660,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                             }
                             if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean")
                                 this.xiaomiFollowUp?.schedule();
+                            await this.readBackX20PlusReset(command, config.xiaomiDid);
                         }
                         catch (error) {
                             this.log.warn(`Xiaomi X20+ ${command} command failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -2411,6 +2412,27 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         }
         catch (error) {
             await report(`Failed: ${error instanceof Error ? error.message : String(error)}`, "warn");
+        }
+    }
+    /** After a consumable reset: read that consumable once, so the 100 % shows up within seconds. */
+    async readBackX20PlusReset(command, did) {
+        const fields = (0, xiaomi_x20plus_profile_1.getX20PlusResetReadback)(command);
+        if (!fields.length || !this.xiaomiClient)
+            return;
+        try {
+            const result = await this.xiaomiClient.call("get_properties", fields.map(([, ref]) => ({ did, siid: ref.siid, piid: ref.piid })));
+            const items = Array.isArray(result) ? result : [];
+            for (const [key, ref] of fields) {
+                const item = items.find((entry) => entry.siid === ref.siid && entry.piid === ref.piid);
+                if (item?.code === 0 && typeof item.value === "number") {
+                    await this.setStateChangedAsync("x20Plus.status." + key, { val: item.value, ack: true });
+                }
+            }
+            this.log.info(`Xiaomi X20+ ${command}: read back ${JSON.stringify(result)}`);
+        }
+        catch (error) {
+            // The 5-minute consumable poll picks the value up anyway.
+            this.log.debug(`Xiaomi X20+ ${command} read-back failed: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
     /** Reads the X20+ status (2/1) locally; undefined if the robot does not answer. */

@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -1609,6 +1609,7 @@ class RoidmiAdapter extends Adapter {
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
                             if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean") this.xiaomiFollowUp?.schedule();
+                            await this.readBackX20PlusReset(command, config.xiaomiDid!);
                         } catch (error) {
                             this.log.warn(`Xiaomi X20+ ${command} command failed: ${error instanceof Error ? error.message : "unknown error"}`);
                         } finally {
@@ -2312,6 +2313,26 @@ class RoidmiAdapter extends Adapter {
             await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, { native: { [tokenKey]: this.encrypt(found.token), [didKey]: found.did } });
         } catch (error) {
             await report(`Failed: ${error instanceof Error ? error.message : String(error)}`, "warn");
+        }
+    }
+
+    /** After a consumable reset: read that consumable once, so the 100 % shows up within seconds. */
+    private async readBackX20PlusReset(command: string, did: string): Promise<void> {
+        const fields = getX20PlusResetReadback(command);
+        if (!fields.length || !this.xiaomiClient) return;
+        try {
+            const result = await this.xiaomiClient.call("get_properties", fields.map(([, ref]) => ({ did, siid: ref.siid, piid: ref.piid })));
+            const items = Array.isArray(result) ? result as Array<{ siid?: number; piid?: number; code?: number; value?: unknown }> : [];
+            for (const [key, ref] of fields) {
+                const item = items.find((entry) => entry.siid === ref.siid && entry.piid === ref.piid);
+                if (item?.code === 0 && typeof item.value === "number") {
+                    await this.setStateChangedAsync("x20Plus.status." + key, { val: item.value, ack: true });
+                }
+            }
+            this.log.info(`Xiaomi X20+ ${command}: read back ${JSON.stringify(result)}`);
+        } catch (error) {
+            // The 5-minute consumable poll picks the value up anyway.
+            this.log.debug(`Xiaomi X20+ ${command} read-back failed: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 

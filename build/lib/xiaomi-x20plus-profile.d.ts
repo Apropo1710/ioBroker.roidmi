@@ -51,6 +51,11 @@ export declare const XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES: {
     };
 };
 export declare const XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = 300000;
+/**
+ * Consumable values to read once right after a successful reset, so the new value does not
+ * wait for the 5-minute consumable poll. Empty for every other command.
+ */
+export declare function getX20PlusResetReadback(command: string): Array<[string, MiotPropertyRef]>;
 /** Optional C102GL settings; specification-based, not verified on user's firmware. */
 export declare const XIAOMI_X20_PLUS_OPTIONAL_SETTINGS: {
     readonly childLock: {

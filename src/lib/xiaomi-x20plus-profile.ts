@@ -30,6 +30,18 @@ export const XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = {
 } as const satisfies Record<string, MiotPropertyRef>;
 
 export const XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = 300000;
+
+const XIAOMI_X20_PLUS_RESET_SERVICES: Readonly<Record<string, number>> = { resetMainBrush: 9, resetSideBrush: 10, resetFilter: 11, resetMop: 18 };
+
+/**
+ * Consumable values to read once right after a successful reset, so the new value does not
+ * wait for the 5-minute consumable poll. Empty for every other command.
+ */
+export function getX20PlusResetReadback(command: string): Array<[string, MiotPropertyRef]> {
+    const siid = XIAOMI_X20_PLUS_RESET_SERVICES[command];
+    if (siid === undefined) return [];
+    return Object.entries(XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES).filter(([, ref]) => ref.siid === siid);
+}
 /** Optional C102GL settings; specification-based, not verified on user's firmware. */
 export const XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = {
     childLock: { siid: 4, piid: 27 },
