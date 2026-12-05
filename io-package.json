@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.91",
+    "version": "0.1.92",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.92": {
+        "en": "X20+: station self-cleaning is detected (status 30) and stored in status.lastStationSelfClean; each one counts 300 ml in the clean water estimate; diagnostic state logging removed",
+        "de": "X20+: Selbstreinigung der Station wird erkannt (Status 30) und in status.lastStationSelfClean gespeichert; jede zählt mit 300 ml in der Frischwasser-Schätzung; Diagnose-Logs entfernt"
+      },
       "0.1.91": {
         "en": "X20+: station self-cleaning confirmed on the device; an unanswered command is retried up to two times, but only after the robot is read back as still docked",
         "de": "X20+: Selbstreinigung der Station am Gerät bestätigt; bleibt die Antwort aus, wird bis zu zweimal wiederholt, aber nur, wenn der Roboter nachweislich noch in der Station steht"
@@ -102,10 +106,6 @@
       "0.1.73": {
         "en": "New buttons evePlus/x20Plus.control.refreshToken: take over the current token from the Xiaomi Cloud after the robot's WLAN was reconfigured (the adapter restarts). Outage warnings point to this when the device answers the handshake but not the request.",
         "de": "Neue Knöpfe evePlus/x20Plus.control.refreshToken: übernehmen nach einer WLAN-Neueinrichtung des Roboters den aktuellen Token aus der Xiaomi-Cloud (der Adapter startet neu). Ausfallwarnungen weisen darauf hin, wenn das Gerät den Handshake beantwortet, die Anfrage aber nicht."
-      },
-      "0.1.72": {
-        "en": "Connection statistics now use rolling windows instead of daily counters: info.timeouts24h/7d, info.failedPolls24h/7d, info.restarts24h/7d. The daily states of 0.1.71 are removed.",
-        "de": "Verbindungsstatistik mit gleitenden Zeitfenstern statt Tageszählern: info.timeouts24h/7d, info.failedPolls24h/7d, info.restarts24h/7d. Die Tageswerte aus 0.1.71 werden entfernt."
       }
     },
     "adminUI": {

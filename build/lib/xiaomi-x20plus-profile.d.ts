@@ -144,22 +144,13 @@ export declare const XIAOMI_X20_PLUS_PROPERTIES: {
         readonly siid: 4;
         readonly piid: 1;
     };
-    readonly stationStatus: {
-        readonly siid: 4;
-        readonly piid: 25;
-    };
-    readonly waterSelfCheck: {
-        readonly siid: 4;
-        readonly piid: 54;
-    };
 };
-/** Values logged on every change while investigating the station self-cleaning. */
-export declare const XIAOMI_X20_PLUS_TRACE_KEYS: readonly ["vacuumState", "taskStatus", "workMode", "stationStatus", "waterSelfCheck", "lowWaterWarning"];
-export declare function formatX20PlusTrace(previous: Record<string, number> | undefined, current: Record<string, number>): string | undefined;
 /** Firmware status enum from the hardware-validated C102GL reference profile.
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.
  */
 export declare const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>>;
+/** Status the X20+ reports while the station cleans itself (robot outside, tray filled and drained). */
+export declare const XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = 30;
 /**
  * Station self-cleaning ("Selbstreinigung der Station"): undocumented Dreame action 4/4 with
  * parameter 4/10 = "5,1". Source: Tasshack/dreame-vacuum issue #716, confirmed there by a user

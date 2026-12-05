@@ -66,7 +66,7 @@ roidmi.0
     └── water      Frischwasser der Station (Schätzung)
 ```
 
-**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Wer nachfüllt, bevor die Station „leer“ meldet, drückt `water.refilled` – den Knopf kann man auch per Sprachbefehl auslösen (z. B. im iot-Adapter als Gerät freigeben oder über eine Alexa-Routine mit einem Skript). Gelernt wird aus jedem Zyklus von „aufgefüllt“ (Knopf oder verschwundene Leer-Meldung) bis zur Leer-Meldung; dafür den Tank beim Nachfüllen ganz füllen.
+**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Wer nachfüllt, bevor die Station „leer“ meldet, drückt `water.refilled` – den Knopf kann man auch per Sprachbefehl auslösen (z. B. im iot-Adapter als Gerät freigeben oder über eine Alexa-Routine mit einem Skript). Gelernt wird aus jedem Zyklus von „aufgefüllt“ (Knopf oder verschwundene Leer-Meldung) bis zur Leer-Meldung; dafür den Tank beim Nachfüllen ganz füllen. Jede Selbstreinigung der Station (auch über die Xiaomi-App gestartet) zählt mit einem festen Schätzwert von 300 ml, der nicht gemessen ist; gelernt wird der Verbrauch je m² aus dem Rest.
 
 | Datenpunkt | Bedeutung |
 |---|---|
@@ -74,6 +74,7 @@ roidmi.0
 | `water.remainingArea` | geschätzte noch wischbare Fläche bei der aktuellen Wasserstufe |
 | `water.mlPerSquareMeter`, `water.learned`, `water.learnCycles` | Verbrauch je m² bei mittlerer Stufe, ob gelernt, aus wie vielen Zyklen |
 | `water.areaSinceRefill` | gewischte Fläche seit dem letzten Auffüllen |
+| `water.selfCleansSinceRefill` | Selbstreinigungen der Station seit dem letzten Auffüllen |
 | `water.empty`, `water.lastRefill` | Leer-Meldung der Station, letztes erkanntes Auffüllen |
 | `water.refilled` | Knopf: Tank wurde aufgefüllt, Schätzung auf voll setzen |
 
@@ -92,7 +93,7 @@ roidmi.0
 
 - **EVE Plus:** Räume über `evePlus.control.refreshMap` aus der Cloud laden; danach je Raum `evePlus.rooms.<id>.clean` oder mehrere Räume über `evePlus.control.cleanRooms` mit `{"mapId":123456,"roomIds":[1,3]}`.
 - **X20+:** Räume über `x20Plus.control.refreshRooms` laden; Reinigung über `x20Plus.control.cleanRooms` mit z. B. `{"rooms":[{"segmentId":1},{"segmentId":4}]}`. Die Reinigungsart aus `x20Plus.control.cleaningMode` wird vor dem Start gesetzt und geprüft.
-- **X20+, Selbstreinigung der Station:** `x20Plus.control.stationSelfClean` drücken, solange der Roboter in der Station steht. Er verlässt die Station, die Station füllt die Waschschale; Schale und Pad-Reiniger säubern, nach etwa 3 Minuten pumpt die Station ab, dann den Roboter zurückstellen. Antwortet der Roboter nicht und steht noch in der Station, versucht es der Adapter bis zu zweimal erneut.
+- **X20+, Selbstreinigung der Station:** `x20Plus.control.stationSelfClean` drücken, solange der Roboter in der Station steht. Er verlässt die Station, die Station füllt die Waschschale; Schale und Pad-Reiniger säubern, nach etwa 3 Minuten pumpt die Station ab, dann den Roboter zurückstellen. Antwortet der Roboter nicht und steht noch in der Station, versucht es der Adapter bis zu zweimal erneut. Während der Selbstreinigung meldet der Roboter Status 30; den Zeitpunkt jeder erkannten Selbstreinigung speichert der Adapter in `x20Plus.status.lastStationSelfClean`.
 
 Details: [docs/ROOM_IMPORT.md](docs/ROOM_IMPORT.md).
 

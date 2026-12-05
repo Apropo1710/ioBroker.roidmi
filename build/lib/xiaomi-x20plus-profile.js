@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_TRACE_KEYS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
-exports.formatX20PlusTrace = formatX20PlusTrace;
+exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
 exports.isXiaomiX20PlusLocalOnlyAction = isXiaomiX20PlusLocalOnlyAction;
 exports.decideStationSelfCleanRetry = decideStationSelfCleanRetry;
 exports.canStartStationSelfClean = canStartStationSelfClean;
@@ -62,27 +61,8 @@ exports.XIAOMI_X20_PLUS_PROPERTIES = {
     waterboxStatus: { siid: 4, piid: 6 },
     taskStatus: { siid: 4, piid: 7 },
     dryLeftTime: { siid: 2, piid: 5 },
-    workMode: { siid: 4, piid: 1 },
-    // Read for the station self-cleaning investigation (0.1.88): base station status and
-    // water fill/drain self-check. Meaning of the values is not known yet.
-    stationStatus: { siid: 4, piid: 25 },
-    waterSelfCheck: { siid: 4, piid: 54 }
+    workMode: { siid: 4, piid: 1 }
 };
-/** Values logged on every change while investigating the station self-cleaning. */
-exports.XIAOMI_X20_PLUS_TRACE_KEYS = ["vacuumState", "taskStatus", "workMode", "stationStatus", "waterSelfCheck", "lowWaterWarning"];
-function formatX20PlusTrace(previous, current) {
-    const parts = [];
-    let changed = previous === undefined;
-    for (const key of exports.XIAOMI_X20_PLUS_TRACE_KEYS) {
-        if (!(key in current))
-            continue;
-        const before = previous?.[key];
-        if (before !== undefined && before !== current[key])
-            changed = true;
-        parts.push(before !== undefined && before !== current[key] ? `${key} ${before}→${current[key]}` : `${key} ${current[key]}`);
-    }
-    return changed && parts.length ? parts.join(", ") : undefined;
-}
 /** Firmware status enum from the hardware-validated C102GL reference profile.
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.
  */
@@ -104,8 +84,12 @@ exports.XIAOMI_X20_PLUS_STATUS = {
     19: "Wasserprüfung",
     21: "Waschen pausiert",
     22: "Staubbehälter wird entleert",
-    23: "Fernsteuerung"
+    23: "Fernsteuerung",
+    // Confirmed on the user's X20+ (05.12.2026): status 30 for the whole station self-cleaning.
+    30: "Selbstreinigung der Station"
 };
+/** Status the X20+ reports while the station cleans itself (robot outside, tray filled and drained). */
+exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = 30;
 /**
  * Station self-cleaning ("Selbstreinigung der Station"): undocumented Dreame action 4/4 with
  * parameter 4/10 = "5,1". Source: Tasshack/dreame-vacuum issue #716, confirmed there by a user

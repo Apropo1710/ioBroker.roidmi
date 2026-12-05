@@ -1,4 +1,9 @@
 "use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.CleanWaterEstimator = exports.EMPTY_LOW_WATER_VALUES = exports.EMPTY_FAULT_CODES = exports.ML_PER_STATION_SELF_CLEAN = exports.MIN_LEARNING_AREA = exports.WATER_LEVEL_WEIGHT = exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML = void 0;
+exports.isCleanWaterEmptySignal = isCleanWaterEmptySignal;
+exports.isMopping = isMopping;
+const xiaomi_x20plus_profile_1 = require("./xiaomi-x20plus-profile");
 /**
  * Estimate of the X20+ clean water tank (station, 4 l). The station has no level sensor,
  * so consumption is derived from the mopped area and the water level, and the factor per
@@ -10,12 +15,12 @@
  *   the learned factor.
  * - Empty: the station reports an empty clean water tank (candidate signals, see
  *   isCleanWaterEmptySignal). When that report disappears, the tank was refilled.
- * - Learning: on an empty report after a known refill, factor = 4000 ml / weighted area.
+ * - Station self-cleaning (status 30): each one uses a fixed estimate of water. It is not
+ *   learned, because one empty report cannot separate it from the mopping factor; the
+ *   mopping factor is learned from the water left after the self-cleanings.
+ * - Learning: on an empty report after a known refill,
+ *   factor = (4000 ml - self-cleanings × estimate) / weighted area.
  */
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.CleanWaterEstimator = exports.EMPTY_LOW_WATER_VALUES = exports.EMPTY_FAULT_CODES = exports.MIN_LEARNING_AREA = exports.WATER_LEVEL_WEIGHT = exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML = void 0;
-exports.isCleanWaterEmptySignal = isCleanWaterEmptySignal;
-exports.isMopping = isMopping;
 exports.CLEAN_WATER_TANK_ML = 4000;
 /** Xiaomi: a full 4 l tank mops up to 280 m². Used until the first learned value. */
 exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML / 280;
@@ -23,6 +28,13 @@ exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML / 280;
 exports.WATER_LEVEL_WEIGHT = { 1: 0.75, 2: 1, 3: 1.25 };
 /** Cycles with less weighted area are too short to learn from (e.g. tank was not full). */
 exports.MIN_LEARNING_AREA = 20;
+/**
+ * Estimated water per station self-cleaning (tray filled once, then drained). Not measured;
+ * a starting value until the user measures it.
+ */
+exports.ML_PER_STATION_SELF_CLEAN = 300;
+/** Do not learn when the self-cleanings would account for more than half of the tank. */
+const MIN_MOPPING_SHARE = 0.5;
 /**
  * Candidate signals for "clean water tank empty", taken from the Dreame reference integration
  * (C102GL is Dreame-based): fault 105 (clean water tank), 107 (clean water tank dry), and the
@@ -45,6 +57,7 @@ class CleanWaterEstimator {
     lastArea;
     lastWaterLevel = 2;
     lastLowWater;
+    lastVacuumState;
     initialized = false;
     constructor(persisted) {
         const num = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -56,6 +69,7 @@ class CleanWaterEstimator {
             learnedMlPerSquareMetre: learned > 0 ? learned : undefined,
             learnCycles: Math.floor(num(persisted?.learnCycles, 0)),
             cycleFromRefill: persisted?.cycleFromRefill === true,
+            selfCleans: Math.floor(num(persisted?.selfCleans, 0)),
             empty: persisted?.empty === true,
             lastRefill: typeof persisted?.lastRefill === "string" ? persisted.lastRefill : ""
         };
@@ -75,6 +89,20 @@ class CleanWaterEstimator {
     }
     get mlPerSquareMetre() {
         return this.state.learnedMlPerSquareMetre ?? exports.DEFAULT_ML_PER_SQUARE_METRE;
+    }
+    /**
+     * Feed the vacuum state of one successful poll. Returns true when a station self-cleaning
+     * starts (change to status 30); its water is then counted. The first state after an
+     * adapter start is only remembered, so a restart during a self-cleaning does not count twice.
+     */
+    observeVacuumState(vacuumState) {
+        const previous = this.lastVacuumState;
+        this.lastVacuumState = vacuumState;
+        if (vacuumState !== xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS || previous === undefined || previous === xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS)
+            return false;
+        this.state.selfCleans++;
+        this.state.consumedMl = Math.min(exports.CLEAN_WATER_TANK_ML * 0.98, this.state.consumedMl + exports.ML_PER_STATION_SELF_CLEAN);
+        return true;
     }
     /** Feed one successful poll. Returns an event when the tank was reported empty or refilled. */
     observe(o, now = Date.now()) {
@@ -137,6 +165,7 @@ class CleanWaterEstimator {
             learned: this.state.learnedMlPerSquareMetre !== undefined,
             learnCycles: this.state.learnCycles,
             areaSinceRefill: round(this.state.area, 1),
+            selfCleansSinceRefill: this.state.selfCleans,
             empty: this.state.empty,
             lastRefill: this.state.lastRefill
         };
@@ -151,8 +180,9 @@ class CleanWaterEstimator {
     markEmpty() {
         const weightedArea = this.state.weightedArea;
         let learned;
-        if (this.state.cycleFromRefill && weightedArea >= exports.MIN_LEARNING_AREA) {
-            const measured = exports.CLEAN_WATER_TANK_ML / weightedArea;
+        const moppingMl = exports.CLEAN_WATER_TANK_ML - this.state.selfCleans * exports.ML_PER_STATION_SELF_CLEAN;
+        if (this.state.cycleFromRefill && weightedArea >= exports.MIN_LEARNING_AREA && moppingMl >= exports.CLEAN_WATER_TANK_ML * MIN_MOPPING_SHARE) {
+            const measured = moppingMl / weightedArea;
             const previous = this.state.learnedMlPerSquareMetre;
             learned = previous === undefined ? measured : (previous + measured) / 2;
             this.state.learnedMlPerSquareMetre = learned;
@@ -168,6 +198,7 @@ class CleanWaterEstimator {
         this.state.consumedMl = 0;
         this.state.area = 0;
         this.state.weightedArea = 0;
+        this.state.selfCleans = 0;
         this.state.cycleFromRefill = true;
         this.state.lastRefill = new Date(now).toISOString();
     }

@@ -104,7 +104,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 
 | Wert | SIID / PIID | Hinweis |
 |---|---|---|
-| Status | 2 / 1 | Texte in `xiaomi-x20plus-profile.ts` |
+| Status | 2 / 1 | Texte in `xiaomi-x20plus-profile.ts`. 30 = Selbstreinigung der Station, am X20+ nachgewiesen (05.12.2026): 13 → 30 beim Start, 30 bleibt bis zum Zurückstellen, dann 5 → 13. Auftragsstatus 4/7 dabei 27 (Füllen), 28 (ab etwa 3 Minuten, vermutlich Abpumpen), 29 (Rückkehr); Stationsstatus 4/25 blieb 0 |
 | Fehler | 2 / 2 | |
 | Saugleistung | 2 / 3 | 0–3 |
 | Akku / Ladestatus | 3 / 1, 3 / 2 | |
