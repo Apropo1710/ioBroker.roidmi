@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.getX20PlusResetReadback = getX20PlusResetReadback;
 exports.isXiaomiX20PlusLocalOnlyAction = isXiaomiX20PlusLocalOnlyAction;
 exports.decideStationSelfCleanRetry = decideStationSelfCleanRetry;
 exports.canStartStationSelfClean = canStartStationSelfClean;
@@ -29,6 +30,17 @@ exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = {
     mopLeft: { siid: 18, piid: 2 }
 };
 exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = 300000;
+const XIAOMI_X20_PLUS_RESET_SERVICES = { resetMainBrush: 9, resetSideBrush: 10, resetFilter: 11, resetMop: 18 };
+/**
+ * Consumable values to read once right after a successful reset, so the new value does not
+ * wait for the 5-minute consumable poll. Empty for every other command.
+ */
+function getX20PlusResetReadback(command) {
+    const siid = XIAOMI_X20_PLUS_RESET_SERVICES[command];
+    if (siid === undefined)
+        return [];
+    return Object.entries(exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES).filter(([, ref]) => ref.siid === siid);
+}
 /** Optional C102GL settings; specification-based, not verified on user's firmware. */
 exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = {
     childLock: { siid: 4, piid: 27 },

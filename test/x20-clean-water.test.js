@@ -147,10 +147,11 @@ test("a station self-cleaning is counted once, not on adapter start, and its wat
     const snap = estimator.snapshot();
     assert.equal(snap.selfCleansSinceRefill, 1);
     assert.equal(snap.liters, (4000 - ML_PER_STATION_SELF_CLEAN) / 1000);
-    // 185 m² mopped, then empty: (4000 - 300) / 185 = 20 ml/m².
+    // 190 m² mopped, then empty: (4000 - 200) / 190 = 20 ml/m².
+    assert.equal(ML_PER_STATION_SELF_CLEAN, 200);
     estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
-    mopJob(estimator, 185);
-    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 185, fault: 105 }).learnedMlPerSquareMetre, 20);
+    mopJob(estimator, 190);
+    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 190, fault: 105 }).learnedMlPerSquareMetre, 20);
     // Refill resets the count.
     estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
     assert.equal(estimator.snapshot().selfCleansSinceRefill, 0);

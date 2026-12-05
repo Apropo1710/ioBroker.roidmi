@@ -74,6 +74,8 @@ declare class RoidmiAdapter extends Adapter {
      * js-controller restart the adapter, which then uses the new token. The token is never logged.
      */
     private refreshTokenFromCloud;
+    /** After a consumable reset: read that consumable once, so the 100 % shows up within seconds. */
+    private readBackX20PlusReset;
     /** Reads the X20+ status (2/1) locally; undefined if the robot does not answer. */
     private readXiaomiVacuumState;
     /**

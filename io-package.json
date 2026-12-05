@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.92",
+    "version": "0.1.93",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.93": {
+        "en": "X20+: station self-cleaning counts the measured 200 ml; after a consumable reset the new value is read back once right away instead of waiting for the 5-minute poll",
+        "de": "X20+: Selbstreinigung zählt mit gemessenen 200 ml; nach einem Wartungs-Reset wird der neue Wert sofort einmal nachgelesen statt erst nach bis zu 5 Minuten"
+      },
       "0.1.92": {
         "en": "X20+: station self-cleaning is detected (status 30) and stored in status.lastStationSelfClean; each one counts 300 ml in the clean water estimate; diagnostic state logging removed",
         "de": "X20+: Selbstreinigung der Station wird erkannt (Status 30) und in status.lastStationSelfClean gespeichert; jede zählt mit 300 ml in der Frischwasser-Schätzung; Diagnose-Logs entfernt"
@@ -102,10 +106,6 @@
       "0.1.74": {
         "en": "Instance settings: button \"Get token from Xiaomi Cloud\" next to each robot token. It fills in the current token; save to apply.",
         "de": "Instanzeinstellungen: Knopf „Token aus der Xiaomi-Cloud holen“ neben dem Token jedes Roboters. Er trägt den aktuellen Token ein; zum Übernehmen speichern."
-      },
-      "0.1.73": {
-        "en": "New buttons evePlus/x20Plus.control.refreshToken: take over the current token from the Xiaomi Cloud after the robot's WLAN was reconfigured (the adapter restarts). Outage warnings point to this when the device answers the handshake but not the request.",
-        "de": "Neue Knöpfe evePlus/x20Plus.control.refreshToken: übernehmen nach einer WLAN-Neueinrichtung des Roboters den aktuellen Token aus der Xiaomi-Cloud (der Adapter startet neu). Ausfallwarnungen weisen darauf hin, wenn das Gerät den Handshake beantwortet, die Anfrage aber nicht."
       }
     },
     "adminUI": {

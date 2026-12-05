@@ -15,7 +15,7 @@ const xiaomi_x20plus_profile_1 = require("./xiaomi-x20plus-profile");
  *   the learned factor.
  * - Empty: the station reports an empty clean water tank (candidate signals, see
  *   isCleanWaterEmptySignal). When that report disappears, the tank was refilled.
- * - Station self-cleaning (status 30): each one uses a fixed estimate of water. It is not
+ * - Station self-cleaning (status 30): each one uses a fixed, measured amount of water. It is not
  *   learned, because one empty report cannot separate it from the mopping factor; the
  *   mopping factor is learned from the water left after the self-cleanings.
  * - Learning: on an empty report after a known refill,
@@ -28,11 +28,8 @@ exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML / 280;
 exports.WATER_LEVEL_WEIGHT = { 1: 0.75, 2: 1, 3: 1.25 };
 /** Cycles with less weighted area are too short to learn from (e.g. tank was not full). */
 exports.MIN_LEARNING_AREA = 20;
-/**
- * Estimated water per station self-cleaning (tray filled once, then drained). Not measured;
- * a starting value until the user measures it.
- */
-exports.ML_PER_STATION_SELF_CLEAN = 300;
+/** Water per station self-cleaning, measured by the user on the X20+ (05.12.2026). */
+exports.ML_PER_STATION_SELF_CLEAN = 200;
 /** Do not learn when the self-cleanings would account for more than half of the tank. */
 const MIN_MOPPING_SHARE = 0.5;
 /**
