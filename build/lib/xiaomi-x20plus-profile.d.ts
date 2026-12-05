@@ -174,6 +174,9 @@ export declare const XIAOMI_X20_PLUS_STATION_SELF_CLEAN: {
         readonly value: "5,1";
     }];
 };
+export declare function isXiaomiX20PlusLocalOnlyAction(command: string): boolean;
+/** How long a button press waits for a running status poll before it is dropped. */
+export declare const XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = 15000;
 /** Statuses in which the robot sits in the station (charging, charged, drying). */
 export declare const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[];
 /** The station self-cleaning sends the robot out of the station, so it may only start while docked. */

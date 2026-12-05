@@ -74,6 +74,8 @@ declare class RoidmiAdapter extends Adapter {
      * js-controller restart the adapter, which then uses the new token. The token is never logged.
      */
     private refreshTokenFromCloud;
+    /** Waits until a running X20+ status poll has finished, at most maxMs. */
+    private waitForXiaomiPollIdle;
     private setRobotConnection;
     private static readonly CONNECTION_STATS_OBJECTS;
     private createConnectionStatsObjects;

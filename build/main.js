@@ -1605,6 +1605,8 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                     this.log.warn(`Xiaomi X20+ station self-cleaning skipped: robot is not in the station (status ${String(dockedStatus)})`);
                 }
                 else if (state.val === true) {
+                    // A button press during the 30 s status poll used to be dropped; wait briefly instead.
+                    await this.waitForXiaomiPollIdle(xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS);
                     if (!this.xiaomiClient || this.xiaomiCommandRunning || this.xiaomiPollRunning) {
                         this.log.warn("Xiaomi X20+ command skipped: device unavailable or another MIoT request is running");
                     }
@@ -1614,7 +1616,21 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                             const action = actionMap[command];
                             let actionResult;
                             const config = this.config;
-                            if (this.cloudMapClient.hasSession()) {
+                            if ((0, xiaomi_x20plus_profile_1.isXiaomiX20PlusLocalOnlyAction)(command)) {
+                                // Not in the published spec: the Xiaomi Cloud validates against the spec and
+                                // rejects it (-704040005), so it is sent locally like the room cleaning.
+                                actionResult = await this.xiaomiClient.call("action", {
+                                    did: config.xiaomiDid,
+                                    siid: action.siid,
+                                    aiid: action.aiid,
+                                    in: actionInput[command] ?? []
+                                }, undefined, true);
+                                this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
+                                const responseError = (0, roidmi_actions_1.getActionResponseError)(actionResult);
+                                if (responseError)
+                                    throw new Error(responseError);
+                            }
+                            else if (this.cloudMapClient.hasSession()) {
                                 actionResult = await this.cloudMapClient.callAction(config.cloudCountry || "de", {
                                     did: config.xiaomiDid,
                                     siid: action.siid,
@@ -2392,6 +2408,13 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         }
         catch (error) {
             await report(`Failed: ${error instanceof Error ? error.message : String(error)}`, "warn");
+        }
+    }
+    /** Waits until a running X20+ status poll has finished, at most maxMs. */
+    async waitForXiaomiPollIdle(maxMs) {
+        const deadline = Date.now() + maxMs;
+        while (this.xiaomiPollRunning && !this.stopping && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
         }
     }
     async setRobotConnection(robot, connected) {
