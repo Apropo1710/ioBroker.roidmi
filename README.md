@@ -92,7 +92,7 @@ roidmi.0
 
 - **EVE Plus:** Räume über `evePlus.control.refreshMap` aus der Cloud laden; danach je Raum `evePlus.rooms.<id>.clean` oder mehrere Räume über `evePlus.control.cleanRooms` mit `{"mapId":123456,"roomIds":[1,3]}`.
 - **X20+:** Räume über `x20Plus.control.refreshRooms` laden; Reinigung über `x20Plus.control.cleanRooms` mit z. B. `{"rooms":[{"segmentId":1},{"segmentId":4}]}`. Die Reinigungsart aus `x20Plus.control.cleaningMode` wird vor dem Start gesetzt und geprüft.
-- **X20+, Selbstreinigung der Station:** `x20Plus.control.stationSelfClean` drücken, solange der Roboter in der Station steht. Er verlässt die Station, die Station füllt die Waschschale; Schale und Pad-Reiniger säubern, nach etwa 3 Minuten pumpt die Station ab, dann den Roboter zurückstellen. (Noch nicht am eigenen Gerät bestätigt.)
+- **X20+, Selbstreinigung der Station:** `x20Plus.control.stationSelfClean` drücken, solange der Roboter in der Station steht. Er verlässt die Station, die Station füllt die Waschschale; Schale und Pad-Reiniger säubern, nach etwa 3 Minuten pumpt die Station ab, dann den Roboter zurückstellen. Antwortet der Roboter nicht und steht noch in der Station, versucht es der Adapter bis zu zweimal erneut.
 
 Details: [docs/ROOM_IMPORT.md](docs/ROOM_IMPORT.md).
 
