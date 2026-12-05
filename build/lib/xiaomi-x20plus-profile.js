@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_TRACE_KEYS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_TRACE_KEYS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
 exports.formatX20PlusTrace = formatX20PlusTrace;
+exports.isXiaomiX20PlusLocalOnlyAction = isXiaomiX20PlusLocalOnlyAction;
 exports.canStartStationSelfClean = canStartStationSelfClean;
 exports.getXiaomiX20PlusStatusText = getXiaomiX20PlusStatusText;
 /**
@@ -111,6 +112,13 @@ exports.XIAOMI_X20_PLUS_STATUS = {
  * and drains it after about three minutes.
  */
 exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = { siid: 4, aiid: 4, in: [{ piid: 10, value: "5,1" }] };
+/** Actions the Xiaomi Cloud rejects because they are not in the published spec; sent locally only. */
+const XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS = ["stationSelfClean"];
+function isXiaomiX20PlusLocalOnlyAction(command) {
+    return XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS.includes(command);
+}
+/** How long a button press waits for a running status poll before it is dropped. */
+exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = 15_000;
 /** Statuses in which the robot sits in the station (charging, charged, drying). */
 exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = [6, 8, 13];
 /** The station self-cleaning sends the robot out of the station, so it may only start while docked. */

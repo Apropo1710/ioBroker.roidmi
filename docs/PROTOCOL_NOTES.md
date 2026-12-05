@@ -9,7 +9,7 @@ Technische Referenz für beide Roboter: MIoT-Zuordnungen, Datenformate und am Ge
 - Lokale Kommunikation: UDP 54321, Handshake → verschlüsselter RPC → Antwort. Timeout 4 s.
 - MIoT-Antworten werden über `siid`/`piid` zugeordnet, nicht über die Reihenfolge.
 - Xiaomi Cloud, MIoT-Lesen: `datasource: 1` bevorzugt den Server-Cache und kann veraltet sein; `datasource: 2` fragt das Gerät direkt. Für Prüfungen nach dem Schreiben wird immer `datasource: 2` verwendet.
-- Cloud-Fehler `-704220025` bedeutet „action arguments count mismatch“.
+- Cloud-Fehler `-704220025` bedeutet „action arguments count mismatch“. `-704040005` kam beim X20+ für die nicht dokumentierte Aktion 4/4 (vermutlich „Aktion existiert nicht“ laut Spec).
 - Nach einer WLAN-Neueinrichtung über die App (bei beiden Robotern ohne Zurücksetzen möglich) erhält das Gerät einen neuen miIO-Token; DID und Einstellungen bleiben erhalten. Mit dem alten Token beantwortet es weiterhin den Handshake, verwirft aber die verschlüsselten Anfragen stillschweigend. Der aktuelle Token steht in der Cloud-Geräteliste (`/home/device_list`, Feld `token`, Zuordnung über `did`).
 - Der Zeitstempel (`stamp`) in der Handshake-Antwort zählt die Sekunden seit dem Start des Geräts. Fällt er bei einem frischen Handshake deutlich unter den vorherigen Wert plus die vergangene Zeit (Toleranz 60 s), hat das Gerät neu gestartet. Der X20+ startet jede Nacht zwischen etwa 3 und 5 Uhr neu und ist dabei rund 30 s nicht erreichbar; der EVE Plus startet gelegentlich und kündigt das per Sprachausgabe an.
 
@@ -97,7 +97,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Zur Ladestation | 3 / 1 | bestätigt |
 | Raumreinigung | 4 / 1 | bestätigt, siehe unten |
 | Verbrauchsmaterial zurücksetzen | 9, 10, 11, 18 / 1 | implementiert |
-| Selbstreinigung der Station | 4 / 4, `in: [{piid: 10, value: "5,1"}]` | nicht in der Spec; aus https://github.com/Tasshack/dreame-vacuum/issues/716 (Dreame-Modelle, dort auch von einem Nutzer mit c102gl bestätigt). Ablauf laut App: Roboter verlässt die Station, Station füllt die Waschschale, pumpt nach etwa 3 Minuten ab; Roboter danach zurückstellen. Am eigenen X20+ noch nicht getestet |
+| Selbstreinigung der Station | 4 / 4, `in: [{piid: 10, value: "5,1"}]` | nicht in der Spec, deshalb nur **lokal** (`method: "action"`, wie die Raumreinigung): Die Xiaomi-Cloud lehnte den Aufruf am 05.12.2026 mit `-704040005` ab, ohne ihn ans Gerät weiterzugeben; aus https://github.com/Tasshack/dreame-vacuum/issues/716 (Dreame-Modelle, dort auch von einem Nutzer mit c102gl bestätigt). Ablauf laut App: Roboter verlässt die Station, Station füllt die Waschschale, pumpt nach etwa 3 Minuten ab; Roboter danach zurückstellen. Am eigenen X20+ noch nicht getestet |
 | Ausfahren (`start-eject`, „出仓“) | 2 / 10 | am X20+ getestet (04.12.2026, Roboter in der Station, über die Xiaomi-Cloud): Antwort `code: 0`, aber keine Reaktion – startet auch nicht die Selbstreinigung der Station. Die Selbstreinigung der Station läuft stattdessen über 4/4 (siehe oben). Weitere Stationsaktionen laut Spec (nicht genutzt): 2/4 Staubabsaugung, 2/6 Mopps waschen, 2/8 / 2/9 Trocknen starten/stoppen |
 
 ### Properties

@@ -119,6 +119,16 @@ export const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>> = {
  */
 export const XIAOMI_X20_PLUS_STATION_SELF_CLEAN = { siid: 4, aiid: 4, in: [{ piid: 10, value: "5,1" }] } as const;
 
+/** Actions the Xiaomi Cloud rejects because they are not in the published spec; sent locally only. */
+const XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS: readonly string[] = ["stationSelfClean"];
+
+export function isXiaomiX20PlusLocalOnlyAction(command: string): boolean {
+    return XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS.includes(command);
+}
+
+/** How long a button press waits for a running status poll before it is dropped. */
+export const XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = 15_000;
+
 /** Statuses in which the robot sits in the station (charging, charged, drying). */
 export const XIAOMI_X20_PLUS_DOCKED_STATUSES: readonly number[] = [6, 8, 13];
 

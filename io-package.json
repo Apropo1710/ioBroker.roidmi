@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.89",
+    "version": "0.1.90",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.90": {
+        "en": "X20+: station self-cleaning is sent locally (the Xiaomi Cloud rejected 4/4 with -704040005); buttons wait up to 15 s for a running status poll instead of being dropped",
+        "de": "X20+: Selbstreinigung der Station wird lokal gesendet (die Xiaomi-Cloud lehnte 4/4 mit -704040005 ab); Knöpfe warten bis zu 15 s auf eine laufende Statusabfrage, statt verworfen zu werden"
+      },
       "0.1.89": {
         "en": "X20+: control.stationSelfClean starts the station self-cleaning with action 4/4 and parameter '5,1' (from Tasshack/dreame-vacuum #716, confirmed there on c102gl); only while docked",
         "de": "X20+: control.stationSelfClean startet die Selbstreinigung der Station mit Aktion 4/4 und Parameter „5,1“ (aus Tasshack/dreame-vacuum #716, dort auf c102gl bestätigt); nur in der Station"
@@ -102,10 +106,6 @@
       "0.1.71": {
         "en": "Instance-level info.connection (all enabled robots reachable) so the admin shows the connection status. New per-robot statistics: info.timeoutsToday, info.failedPollsToday, info.restartsToday, info.lastRestart (no additional requests).",
         "de": "info.connection auf Instanzebene (alle aktivierten Roboter erreichbar), damit der Admin den Verbindungsstatus anzeigt. Neue Statistik je Roboter: info.timeoutsToday, info.failedPollsToday, info.restartsToday, info.lastRestart (ohne zusätzliche Abfragen)."
-      },
-      "0.1.70": {
-        "en": "Detect device restarts from the miIO handshake stamp. A short outage caused by a restart (the X20+ restarts every night) is logged as info instead of a warning; outages without restart still produce a warning, longer outages warn once and report recovery.",
-        "de": "Geräteneustarts werden am Zeitstempel des miIO-Handshakes erkannt. Ein kurzer Ausfall durch einen Neustart (der X20+ startet jede Nacht neu) wird als Info statt als Warnung protokolliert; Ausfälle ohne Neustart erzeugen weiterhin eine Warnung, längere Ausfälle warnen einmal und melden die Wiederherstellung."
       }
     },
     "adminUI": {

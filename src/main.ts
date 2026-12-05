@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, formatX20PlusTrace, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -1557,6 +1557,8 @@ class RoidmiAdapter extends Adapter {
                 if (state.val === true && command === "stationSelfClean" && !canStartStationSelfClean(typeof dockedStatus === "number" ? dockedStatus : undefined)) {
                     this.log.warn(`Xiaomi X20+ station self-cleaning skipped: robot is not in the station (status ${String(dockedStatus)})`);
                 } else if (state.val === true) {
+                    // A button press during the 30 s status poll used to be dropped; wait briefly instead.
+                    await this.waitForXiaomiPollIdle(XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS);
                     if (!this.xiaomiClient || this.xiaomiCommandRunning || this.xiaomiPollRunning) {
                         this.log.warn("Xiaomi X20+ command skipped: device unavailable or another MIoT request is running");
                     } else {
@@ -1565,7 +1567,19 @@ class RoidmiAdapter extends Adapter {
                             const action = actionMap[command];
                             let actionResult: unknown;
                             const config = this.config as RoidmiAdapterConfig;
-                            if (this.cloudMapClient.hasSession()) {
+                            if (isXiaomiX20PlusLocalOnlyAction(command)) {
+                                // Not in the published spec: the Xiaomi Cloud validates against the spec and
+                                // rejects it (-704040005), so it is sent locally like the room cleaning.
+                                actionResult = await this.xiaomiClient.call("action", {
+                                    did: config.xiaomiDid,
+                                    siid: action.siid,
+                                    aiid: action.aiid,
+                                    in: actionInput[command] ?? []
+                                }, undefined, true);
+                                this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
+                                const responseError = getActionResponseError(actionResult);
+                                if (responseError) throw new Error(responseError);
+                            } else if (this.cloudMapClient.hasSession()) {
                                 actionResult = await this.cloudMapClient.callAction(config.cloudCountry || "de", {
                                     did: config.xiaomiDid!,
                                     siid: action.siid,
@@ -2293,6 +2307,14 @@ class RoidmiAdapter extends Adapter {
             await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, { native: { [tokenKey]: this.encrypt(found.token), [didKey]: found.did } });
         } catch (error) {
             await report(`Failed: ${error instanceof Error ? error.message : String(error)}`, "warn");
+        }
+    }
+
+    /** Waits until a running X20+ status poll has finished, at most maxMs. */
+    private async waitForXiaomiPollIdle(maxMs: number): Promise<void> {
+        const deadline = Date.now() + maxMs;
+        while (this.xiaomiPollRunning && !this.stopping && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, 250));
         }
     }
 
