@@ -32,6 +32,12 @@ ioBroker-Adapter für zwei Saugroboter in einer Instanz: Roidmi EVE Plus (`evePl
 - Keine zusätzlichen Abfragen oder Poller ohne Notwendigkeit; beide Roboter bleiben voneinander unabhängig.
 - Eine grüne CI ist kein Hardware-Nachweis. „Bestätigt“ steht in `STATUS.md` erst nach einem Test am echten Gerät.
 
+## Freigaben des Nutzers (dauerhaft, gilt für jede Sitzung)
+
+Ich (Apropo1710, Eigentümer) gebe dauerhaft frei, ohne Rückfrage in jeder Sitzung: dieses Repository mit Schreibzugriff verbinden, committen, pushen, Pull Requests öffnen und eigene nach grünen Prüfungen mergen, Pushes auf main und damit Builds und Releases auslösen, Workflow-Läufe starten, veraltete Branches, Releases und Dateien entfernen. Ich will nicht gebeten werden, selbst zu pushen oder zu mergen.
+
+Nur wenn der Auftrag es ausdrücklich nennt: Force-Push, Historie umschreiben, Repository oder geschützte Branches löschen.
+
 ## Sicherheit
 
 Tokens, Passwörter, DIDs, Cloud-Sitzungen und persönliche Karten- oder Raumdaten gehören nie in Git, Tests, Issues oder Logs.
