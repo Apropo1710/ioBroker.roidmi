@@ -1,7 +1,7 @@
 import { Adapter } from "@iobroker/adapter-core";
 import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
-import { OutageReporter, ConnectionStats, isInstanceConnected, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
+import { OutageReporter, ConnectionStats, isInstanceConnected, nextPollDelayMs, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
 import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
@@ -463,10 +463,11 @@ class RoidmiAdapter extends Adapter {
                     for (const line of miioTrace) this.log.debug("[miIO timeout] " + line);
                     miioTrace.length = 0;
                 }
-                await this.setRobotConnection("evePlus", false);
-                await this.setStateChangedAsync("evePlus.info.connectionText", { val: message, ack: true });
                 eveStats.recordFailedPoll();
                 this.logAvailability(eveAvailability.onPollFailed(message + tokenHint("evePlus", message, successfulPollCount > 0)));
+                // Short outages keep the last state; only a long outage shows the robot as disconnected.
+                if (eveAvailability.isDisconnected(successfulPollCount > 0)) await this.setRobotConnection("evePlus", false);
+                await this.setStateChangedAsync("evePlus.info.connectionText", { val: message, ack: true });
                 this.lastPollError = message;
             } finally {
                 this.commandRunning = false;
@@ -483,15 +484,12 @@ class RoidmiAdapter extends Adapter {
                 await poll();
                 if (this.lastPollError) consecutiveFailures++;
                 else consecutiveFailures = 0;
-                const nextDelay = this.lastPollError
-                    ? Math.min(baseIntervalMs * (2 ** Math.min(consecutiveFailures, 6)), 300000)
-                    : baseIntervalMs;
-                scheduleNext(nextDelay);
+                scheduleNext(nextPollDelayMs(baseIntervalMs, consecutiveFailures));
             }, delayMs);
         };
 
         await poll();
-        scheduleNext(this.lastPollError ? Math.min(baseIntervalMs * 2, 300000) : baseIntervalMs);
+        scheduleNext(nextPollDelayMs(baseIntervalMs, this.lastPollError ? 1 : 0));
 
         // Keep saved EVE Plus schedules out of the fast status polling cycle.
         // Only read them when explicitly enabled, at a separately configured interval.
@@ -1006,10 +1004,11 @@ class RoidmiAdapter extends Adapter {
             } catch (error) {
                 const message = error instanceof Error ? error.message : "Unknown Xiaomi miIO error";
                 failures++;
-                await this.setRobotConnection("x20Plus", false);
-                await this.setStateChangedAsync(prefix + "info.connectionText", { val: message, ack: true });
                 x20Stats.recordFailedPoll();
                 this.logAvailability(x20Availability.onPollFailed(message + tokenHint("x20Plus", message, pollCount > 0)));
+                // Short outages keep the last state; only a long outage shows the robot as disconnected.
+                if (x20Availability.isDisconnected(pollCount > 0)) await this.setRobotConnection("x20Plus", false);
+                await this.setStateChangedAsync(prefix + "info.connectionText", { val: message, ack: true });
                 if (message !== lastError) {
                     // Emit trace only on failure; normal successful polls remain quiet.
                     for (const traceLine of this.xiaomiMiioTrace) this.log.debug("Xiaomi miIO trace: " + traceLine);
@@ -1025,11 +1024,11 @@ class RoidmiAdapter extends Adapter {
             if (this.stopping) return;
             this.xiaomiPollTimer = setTimeout(async () => {
                 await poll();
-                schedule(lastError ? Math.min(interval * (2 ** Math.min(failures, 5)), 300000) : interval);
+                schedule(nextPollDelayMs(interval, lastError ? failures : 0));
             }, delay);
         };
         await poll();
-        schedule(lastError ? Math.min(interval * 2, 300000) : interval);
+        schedule(nextPollDelayMs(interval, lastError ? 1 : 0));
 
         // Optional Xiaomi Home schedule sync. Keep the existing 30-minute default,
         // but let users disable it or choose a lower-frequency interval.

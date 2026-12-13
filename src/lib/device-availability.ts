@@ -73,6 +73,16 @@ export class OutageReporter {
         return this.outage !== undefined;
     }
 
+    /**
+     * True while the robot should be shown as disconnected: it has never answered since
+     * the adapter start, or the current outage has lasted at least the warning threshold.
+     * Short outages keep the last connection state, like the vendor apps do.
+     */
+    public isDisconnected(succeededSinceStart: boolean, now = Date.now()): boolean {
+        if (!this.outage) return !succeededSinceStart;
+        return !succeededSinceStart || now - this.outage.since >= this.warnAfterMs;
+    }
+
     public onPollFailed(message: string, now = Date.now()): AvailabilityEvent {
         if (!this.outage) {
             this.outage = { since: now, firstMessage: message, failedPolls: 1, warned: false };
@@ -109,6 +119,20 @@ export class OutageReporter {
             message: `${this.deviceName} reachable again after about ${seconds} s (short outage, no device restart detected): ${outage.firstMessage}`
         };
     }
+}
+
+/** Upper bound for the pause between retries after failed polls. */
+export const MAX_RETRY_DELAY_MS = 60_000;
+
+/**
+ * Delay before the next poll: the normal interval after a success; after failures the
+ * interval doubles per failure but stays at most one minute (or the normal interval if
+ * that is longer), so a robot that is back is noticed quickly.
+ */
+export function nextPollDelayMs(intervalMs: number, consecutiveFailures: number): number {
+    if (consecutiveFailures <= 0) return intervalMs;
+    const backoff = intervalMs * (2 ** Math.min(consecutiveFailures, 6));
+    return Math.min(backoff, Math.max(intervalMs, MAX_RETRY_DELAY_MS));
 }
 
 /**

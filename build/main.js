@@ -436,10 +436,12 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                         this.log.debug("[miIO timeout] " + line);
                     miioTrace.length = 0;
                 }
-                await this.setRobotConnection("evePlus", false);
-                await this.setStateChangedAsync("evePlus.info.connectionText", { val: message, ack: true });
                 eveStats.recordFailedPoll();
                 this.logAvailability(eveAvailability.onPollFailed(message + (0, device_availability_1.tokenHint)("evePlus", message, successfulPollCount > 0)));
+                // Short outages keep the last state; only a long outage shows the robot as disconnected.
+                if (eveAvailability.isDisconnected(successfulPollCount > 0))
+                    await this.setRobotConnection("evePlus", false);
+                await this.setStateChangedAsync("evePlus.info.connectionText", { val: message, ack: true });
                 this.lastPollError = message;
             }
             finally {
@@ -459,14 +461,11 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                     consecutiveFailures++;
                 else
                     consecutiveFailures = 0;
-                const nextDelay = this.lastPollError
-                    ? Math.min(baseIntervalMs * (2 ** Math.min(consecutiveFailures, 6)), 300000)
-                    : baseIntervalMs;
-                scheduleNext(nextDelay);
+                scheduleNext((0, device_availability_1.nextPollDelayMs)(baseIntervalMs, consecutiveFailures));
             }, delayMs);
         };
         await poll();
-        scheduleNext(this.lastPollError ? Math.min(baseIntervalMs * 2, 300000) : baseIntervalMs);
+        scheduleNext((0, device_availability_1.nextPollDelayMs)(baseIntervalMs, this.lastPollError ? 1 : 0));
         // Keep saved EVE Plus schedules out of the fast status polling cycle.
         // Only read them when explicitly enabled, at a separately configured interval.
         if (config.scheduleAutoRefresh === true) {
@@ -996,10 +995,12 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
             catch (error) {
                 const message = error instanceof Error ? error.message : "Unknown Xiaomi miIO error";
                 failures++;
-                await this.setRobotConnection("x20Plus", false);
-                await this.setStateChangedAsync(prefix + "info.connectionText", { val: message, ack: true });
                 x20Stats.recordFailedPoll();
                 this.logAvailability(x20Availability.onPollFailed(message + (0, device_availability_1.tokenHint)("x20Plus", message, pollCount > 0)));
+                // Short outages keep the last state; only a long outage shows the robot as disconnected.
+                if (x20Availability.isDisconnected(pollCount > 0))
+                    await this.setRobotConnection("x20Plus", false);
+                await this.setStateChangedAsync(prefix + "info.connectionText", { val: message, ack: true });
                 if (message !== lastError) {
                     // Emit trace only on failure; normal successful polls remain quiet.
                     for (const traceLine of this.xiaomiMiioTrace)
@@ -1018,11 +1019,11 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                 return;
             this.xiaomiPollTimer = setTimeout(async () => {
                 await poll();
-                schedule(lastError ? Math.min(interval * (2 ** Math.min(failures, 5)), 300000) : interval);
+                schedule((0, device_availability_1.nextPollDelayMs)(interval, lastError ? failures : 0));
             }, delay);
         };
         await poll();
-        schedule(lastError ? Math.min(interval * 2, 300000) : interval);
+        schedule((0, device_availability_1.nextPollDelayMs)(interval, lastError ? 1 : 0));
         // Optional Xiaomi Home schedule sync. Keep the existing 30-minute default,
         // but let users disable it or choose a lower-frequency interval.
         if (config.xiaomiScheduleAutoRefresh !== false) {
