@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { detectDeviceRestart, OutageReporter } = require("../build/lib/device-availability.js");
+const { detectDeviceRestart, OutageReporter, nextPollDelayMs } = require("../build/lib/device-availability.js");
 
 test("detectDeviceRestart compares the stamp with the elapsed wall-clock time", () => {
     const previous = { stamp: 88000, at: 0 };
@@ -111,4 +111,26 @@ test("handshake-only failures are recognised and produce a token hint", () => {
     assert.match(tokenHint("x20Plus", `retry failed: timed out (${HANDSHAKE_ONLY_MARK})`, false), /x20Plus\.control\.refreshToken/);
     assert.equal(tokenHint("x20Plus", `retry failed: timed out (${HANDSHAKE_ONLY_MARK})`, true), "", "no hint once the token has worked");
     assert.equal(tokenHint("evePlus", "retry failed: timed out", false), "");
+});
+
+test("short outages keep the connection; a long outage or no success since start shows disconnected", () => {
+    const reporter = new OutageReporter("X", 300_000);
+    assert.equal(reporter.isDisconnected(false, 0), true);
+    assert.equal(reporter.isDisconnected(true, 0), false);
+    reporter.onPollFailed("timeout", 1_000);
+    assert.equal(reporter.isDisconnected(true, 1_000), false);
+    assert.equal(reporter.isDisconnected(true, 300_999), false);
+    assert.equal(reporter.isDisconnected(true, 301_000), true);
+    assert.equal(reporter.isDisconnected(false, 1_000), true);
+    reporter.onPollSucceeded(undefined, 302_000);
+    assert.equal(reporter.isDisconnected(true, 302_000), false);
+});
+
+test("nextPollDelayMs backs off after failures but retries at least once per minute", () => {
+    assert.equal(nextPollDelayMs(30_000, 0), 30_000);
+    assert.equal(nextPollDelayMs(30_000, 1), 60_000);
+    assert.equal(nextPollDelayMs(30_000, 5), 60_000);
+    assert.equal(nextPollDelayMs(10_000, 2), 40_000);
+    // a configured interval above one minute is never shortened
+    assert.equal(nextPollDelayMs(120_000, 3), 120_000);
 });

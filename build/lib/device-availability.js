@@ -9,8 +9,9 @@
  * are unreachable for about 30 seconds while doing so.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HANDSHAKE_ONLY_MARK = exports.ConnectionStats = exports.STATS_MAX_EVENTS = exports.STATS_RETENTION_MS = exports.OutageReporter = exports.OUTAGE_WARN_AFTER_MS = exports.RESTART_TOLERANCE_SECONDS = void 0;
+exports.HANDSHAKE_ONLY_MARK = exports.ConnectionStats = exports.STATS_MAX_EVENTS = exports.STATS_RETENTION_MS = exports.MAX_RETRY_DELAY_MS = exports.OutageReporter = exports.OUTAGE_WARN_AFTER_MS = exports.RESTART_TOLERANCE_SECONDS = void 0;
 exports.detectDeviceRestart = detectDeviceRestart;
+exports.nextPollDelayMs = nextPollDelayMs;
 exports.isInstanceConnected = isInstanceConnected;
 exports.answersHandshakeOnly = answersHandshakeOnly;
 exports.tokenHint = tokenHint;
@@ -57,6 +58,16 @@ class OutageReporter {
     get isOutageOpen() {
         return this.outage !== undefined;
     }
+    /**
+     * True while the robot should be shown as disconnected: it has never answered since
+     * the adapter start, or the current outage has lasted at least the warning threshold.
+     * Short outages keep the last connection state, like the vendor apps do.
+     */
+    isDisconnected(succeededSinceStart, now = Date.now()) {
+        if (!this.outage)
+            return !succeededSinceStart;
+        return !succeededSinceStart || now - this.outage.since >= this.warnAfterMs;
+    }
     onPollFailed(message, now = Date.now()) {
         if (!this.outage) {
             this.outage = { since: now, firstMessage: message, failedPolls: 1, warned: false };
@@ -95,6 +106,19 @@ class OutageReporter {
     }
 }
 exports.OutageReporter = OutageReporter;
+/** Upper bound for the pause between retries after failed polls. */
+exports.MAX_RETRY_DELAY_MS = 60_000;
+/**
+ * Delay before the next poll: the normal interval after a success; after failures the
+ * interval doubles per failure but stays at most one minute (or the normal interval if
+ * that is longer), so a robot that is back is noticed quickly.
+ */
+function nextPollDelayMs(intervalMs, consecutiveFailures) {
+    if (consecutiveFailures <= 0)
+        return intervalMs;
+    const backoff = intervalMs * (2 ** Math.min(consecutiveFailures, 6));
+    return Math.min(backoff, Math.max(intervalMs, exports.MAX_RETRY_DELAY_MS));
+}
 /**
  * The instance is connected when at least one robot is enabled and every enabled
  * robot is reachable. Disabled robots are not part of the map.

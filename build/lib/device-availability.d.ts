@@ -50,9 +50,23 @@ export declare class OutageReporter {
     constructor(deviceName: string, warnAfterMs?: number);
     /** True while an outage is open (at least one failed poll since the last success). */
     get isOutageOpen(): boolean;
+    /**
+     * True while the robot should be shown as disconnected: it has never answered since
+     * the adapter start, or the current outage has lasted at least the warning threshold.
+     * Short outages keep the last connection state, like the vendor apps do.
+     */
+    isDisconnected(succeededSinceStart: boolean, now?: number): boolean;
     onPollFailed(message: string, now?: number): AvailabilityEvent;
     onPollSucceeded(restart: DeviceRestart | undefined, now?: number): AvailabilityEvent;
 }
+/** Upper bound for the pause between retries after failed polls. */
+export declare const MAX_RETRY_DELAY_MS = 60000;
+/**
+ * Delay before the next poll: the normal interval after a success; after failures the
+ * interval doubles per failure but stays at most one minute (or the normal interval if
+ * that is longer), so a robot that is back is noticed quickly.
+ */
+export declare function nextPollDelayMs(intervalMs: number, consecutiveFailures: number): number;
 /**
  * The instance is connected when at least one robot is enabled and every enabled
  * robot is reachable. Disabled robots are not part of the map.
