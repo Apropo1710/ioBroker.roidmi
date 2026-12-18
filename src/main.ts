@@ -2438,7 +2438,12 @@ class RoidmiAdapter extends Adapter {
             ["percent", "Estimated clean water level", "number", "value.fill", "%"],
             ["liters", "Estimated clean water left", "number", "value", "l"],
             ["remainingArea", "Estimated mopping area left at the current water level", "number", "value", "m²"],
-            ["mlPerSquareMeter", "Water use per m² at medium water level (learned or Xiaomi default)", "number", "value", "ml/m²"],
+            ["mlPerSquareMeterLow", "Water use per m² at low water level (learned or derived)", "number", "value", "ml/m²"],
+            ["mlPerSquareMeterMedium", "Water use per m² at medium water level (learned or derived)", "number", "value", "ml/m²"],
+            ["mlPerSquareMeterHigh", "Water use per m² at high water level (learned or derived)", "number", "value", "ml/m²"],
+            ["learnedAreaLow", "Mopped area at low water level in the learned cycles", "number", "value", "m²"],
+            ["learnedAreaMedium", "Mopped area at medium water level in the learned cycles", "number", "value", "m²"],
+            ["learnedAreaHigh", "Mopped area at high water level in the learned cycles", "number", "value", "m²"],
             ["learned", "Water use learned from at least one full-to-empty cycle", "boolean", "indicator"],
             ["learnCycles", "Full-to-empty cycles learned from", "number", "value"],
             ["areaSinceRefill", "Mopped area since the last refill", "number", "value", "m²"],
@@ -2447,6 +2452,8 @@ class RoidmiAdapter extends Adapter {
             ["lastRefill", "Last detected refill", "string", "date"],
             ["estimatorState", "Internal: estimator state", "string", "json"]
         ];
+        // Replaced by the per-level values in 0.1.95.
+        await this.delObjectAsync(prefix + "water.mlPerSquareMeter").catch(() => undefined);
         await this.setObjectNotExistsAsync(prefix + "water.refilled", {
             type: "state",
             common: {
@@ -2468,8 +2475,9 @@ class RoidmiAdapter extends Adapter {
     private async updateCleanWater(prefix: string, estimator: CleanWaterEstimator, observation?: CleanWaterObservation): Promise<void> {
         const event = observation ? estimator.observe(observation) : undefined;
         if (event?.type === "empty") {
-            this.log.info(event.learnedMlPerSquareMetre !== undefined
-                ? `Xiaomi X20+ clean water tank reported empty after ${event.weightedArea} m² (weighted); water use now ${event.learnedMlPerSquareMetre.toFixed(1)} ml/m²`
+            const [low, medium, high] = event.mlPerSquareMetre;
+            this.log.info(event.learned
+                ? `Xiaomi X20+ clean water tank reported empty after ${event.area.join(" / ")} m² (low / medium / high); water use now ${low} / ${medium} / ${high} ml/m²`
                 : "Xiaomi X20+ clean water tank reported empty");
         } else if (event?.type === "refilled") {
             this.log.info("Xiaomi X20+ clean water tank refilled (empty report cleared); estimate reset to full");
@@ -2478,7 +2486,10 @@ class RoidmiAdapter extends Adapter {
         await this.setStateChangedAsync(prefix + "water.percent", { val: snapshot.percent, ack: true });
         await this.setStateChangedAsync(prefix + "water.liters", { val: snapshot.liters, ack: true });
         await this.setStateChangedAsync(prefix + "water.remainingArea", { val: snapshot.remainingArea, ack: true });
-        await this.setStateChangedAsync(prefix + "water.mlPerSquareMeter", { val: snapshot.mlPerSquareMetre, ack: true });
+        for (const [index, level] of (["Low", "Medium", "High"] as const).entries()) {
+            await this.setStateChangedAsync(prefix + "water.mlPerSquareMeter" + level, { val: snapshot.mlPerSquareMetre[index], ack: true });
+            await this.setStateChangedAsync(prefix + "water.learnedArea" + level, { val: snapshot.learnedArea[index], ack: true });
+        }
         await this.setStateChangedAsync(prefix + "water.learned", { val: snapshot.learned, ack: true });
         await this.setStateChangedAsync(prefix + "water.learnCycles", { val: snapshot.learnCycles, ack: true });
         await this.setStateChangedAsync(prefix + "water.areaSinceRefill", { val: snapshot.areaSinceRefill, ack: true });

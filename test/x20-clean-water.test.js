@@ -1,7 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-    CleanWaterEstimator, isMopping, isCleanWaterEmptySignal, DEFAULT_ML_PER_SQUARE_METRE, ML_PER_STATION_SELF_CLEAN
+    CleanWaterEstimator, isMopping, isCleanWaterEmptySignal, levelSharesFromRatio, fitWaterUse,
+    DEFAULT_ML_PER_SQUARE_METRE, ML_PER_STATION_SELF_CLEAN, MAX_LEARNED_CYCLES
 } = require("../build/lib/x20-clean-water.js");
 
 const MOP = { vacuumState: 12, cleaningMode: 0, waterLevel: 2, fault: 0, lowWaterWarning: 0 };
@@ -38,7 +39,8 @@ test("mopped area lowers the estimate with the default factor", () => {
     assert.equal(snap.percent, 75);
     assert.equal(snap.remainingArea, 210);
     assert.equal(snap.learned, false);
-    assert.equal(snap.mlPerSquareMetre, Number(DEFAULT_ML_PER_SQUARE_METRE.toFixed(1)));
+    assert.equal(snap.mlPerSquareMetre[1], Number(DEFAULT_ML_PER_SQUARE_METRE.toFixed(1)));
+    assert.deepEqual(snap.learnedArea, [0, 0, 0]);
 });
 
 test("vacuum-only jobs do not consume water", () => {
@@ -62,7 +64,7 @@ test("empty after a known refill learns the factor; refill resets to full", () =
     const estimator = new CleanWaterEstimator();
     estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
     // First empty without a known refill: no learning.
-    assert.deepEqual(estimator.observe({ ...MOP, vacuumState: 6, fault: 105 }), { type: "empty", learnedMlPerSquareMetre: undefined, weightedArea: 0 });
+    assert.deepEqual(estimator.observe({ ...MOP, vacuumState: 6, fault: 105 }), { type: "empty", learned: false, mlPerSquareMetre: [10.7, 14.3, 17.9], area: [0, 0, 0] });
     assert.equal(estimator.snapshot().percent, 0);
     assert.equal(estimator.snapshot().empty, true);
     // Report disappears: refilled.
@@ -73,15 +75,17 @@ test("empty after a known refill learns the factor; refill resets to full", () =
     mopJob(estimator, 200);
     const event = estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 200, fault: 105 });
     assert.equal(event.type, "empty");
-    assert.equal(event.learnedMlPerSquareMetre, 20);
+    assert.equal(event.learned, true);
+    assert.equal(event.mlPerSquareMetre[1], 20);
     const snap = estimator.snapshot();
     assert.equal(snap.learned, true);
     assert.equal(snap.learnCycles, 1);
-    assert.equal(snap.mlPerSquareMetre, 20);
-    // Second cycle of 100 m² -> measured 40, averaged with 20 -> 30.
+    assert.deepEqual(snap.mlPerSquareMetre, [15, 20, 25], "unmeasured levels follow in the default ratio");
+    assert.deepEqual(snap.learnedArea, [0, 200, 0]);
+    // Second cycle of 100 m² (40 ml/m²): least squares over both cycles, weighted by area.
     estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
     mopJob(estimator, 100);
-    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 100, lowWaterWarning: 2 }).learnedMlPerSquareMetre, 30);
+    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 100, lowWaterWarning: 2 }).mlPerSquareMetre[1], 24);
 });
 
 test("short cycles are not learned from", () => {
@@ -89,7 +93,7 @@ test("short cycles are not learned from", () => {
     estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
     mopJob(estimator, 10);
     const event = estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 10, fault: 107 });
-    assert.equal(event.learnedMlPerSquareMetre, undefined);
+    assert.equal(event.learned, false);
 });
 
 test("state survives a restart; a refill while the adapter was stopped is detected", () => {
@@ -120,7 +124,7 @@ test("manual refill resets to full and starts a learnable cycle", () => {
     assert.equal(estimator.snapshot().areaSinceRefill, 0);
     mopJob(estimator, 160);
     const event = estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 160, fault: 107 });
-    assert.equal(event.learnedMlPerSquareMetre, 25);
+    assert.equal(event.mlPerSquareMetre[1], 25);
 });
 
 test("a stale low-water warning does not empty a manually refilled tank", () => {
@@ -151,7 +155,7 @@ test("a station self-cleaning is counted once, not on adapter start, and its wat
     assert.equal(ML_PER_STATION_SELF_CLEAN, 200);
     estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
     mopJob(estimator, 190);
-    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 190, fault: 105 }).learnedMlPerSquareMetre, 20);
+    assert.equal(estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 190, fault: 105 }).mlPerSquareMetre[1], 20);
     // Refill resets the count.
     estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
     assert.equal(estimator.snapshot().selfCleansSinceRefill, 0);
@@ -162,4 +166,109 @@ test("the self-cleaning count survives a restart", () => {
     estimator.observeVacuumState(13);
     estimator.observeVacuumState(30);
     assert.equal(CleanWaterEstimator.fromJson(estimator.toJson()).snapshot().selfCleansSinceRefill, 1);
+});
+
+/** Fills the tank, mops the given jobs ([area, level] pairs), then reports empty. */
+function cycle(estimator, jobs, selfCleans = 0) {
+    estimator.refillManually();
+    for (let i = 0; i < selfCleans; i++) { estimator.observeVacuumState(13); estimator.observeVacuumState(30); }
+    for (const [area, level] of jobs) mopJob(estimator, area, { waterLevel: level });
+    return estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0, fault: 105 });
+}
+
+test("each level is learned on its own: a medium cycle does not change the learned high value", () => {
+    const estimator = new CleanWaterEstimator();
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    // High: 4000 ml / 160 m² = 25 ml/m².
+    assert.equal(cycle(estimator, [[160, 3]]).mlPerSquareMetre[2], 25);
+    assert.equal(estimator.snapshot().mlPerSquareMetre[1], 20, "medium assumed at 80 % of high until measured");
+    estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
+    // Medium really uses 16 ml/m² (not 20): 4000 / 250.
+    const event = cycle(estimator, [[250, 2]]);
+    assert.ok(Math.abs(event.mlPerSquareMetre[1] - 16) <= 0.2, `medium ${event.mlPerSquareMetre[1]}`);
+    assert.ok(Math.abs(event.mlPerSquareMetre[2] - 25) <= 0.3, `high ${event.mlPerSquareMetre[2]}`);
+    assert.deepEqual(estimator.snapshot().learnedArea, [0, 250, 160]);
+});
+
+test("switching levels within a cycle: true values are found from mixed cycles", () => {
+    const truth = [12, 16, 24];
+    const estimator = new CleanWaterEstimator();
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    // Each cycle mixes high and medium in a different proportion, like real use.
+    const mixes = [[0, 0.3, 0.7], [0, 0.6, 0.4], [0, 0.2, 0.8], [0, 0.5, 0.5]];
+    let event;
+    for (const mix of mixes) {
+        const perM2 = mix.reduce((sum, share, i) => sum + share * truth[i], 0);
+        const area = 4000 / perM2;
+        const jobs = mix.flatMap((share, i) => share > 0 ? [[Math.round(area * share / 5) * 5, i + 1]] : []);
+        event = cycle(estimator, jobs);
+        estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
+    }
+    assert.ok(Math.abs(event.mlPerSquareMetre[1] - 16) < 1, `medium ${event.mlPerSquareMetre[1]}`);
+    assert.ok(Math.abs(event.mlPerSquareMetre[2] - 24) < 1, `high ${event.mlPerSquareMetre[2]}`);
+});
+
+test("consumption is booked with the level active while mopping", () => {
+    const estimator = new CleanWaterEstimator({ cycles: [{ area: [0, 200, 0], ml: 4000 }, { area: [0, 0, 100], ml: 4000 }] });
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    const [, medium, high] = estimator.snapshot().mlPerSquareMetre;
+    mopJob(estimator, 50, { waterLevel: 2 });
+    mopJob(estimator, 50, { waterLevel: 3 });
+    const expectedMl = 50 * medium + 50 * high;
+    assert.ok(Math.abs(estimator.snapshot().liters - (4000 - expectedMl) / 1000) < 0.02);
+    // remaining area uses the current level (high).
+    assert.equal(estimator.snapshot().remainingArea, Math.round((4000 - expectedMl) / high));
+});
+
+test("only the last cycles are kept", () => {
+    const estimator = new CleanWaterEstimator();
+    estimator.observe({ ...MOP, vacuumState: 6, cleaningArea: 0 });
+    for (let i = 0; i < MAX_LEARNED_CYCLES + 2; i++) {
+        cycle(estimator, [[200, 2]]);
+        estimator.observe({ ...MOP, vacuumState: 6, fault: 0 });
+    }
+    const snap = estimator.snapshot();
+    assert.equal(snap.learnCycles, MAX_LEARNED_CYCLES + 2);
+    assert.equal(snap.learnedArea[1], 200 * MAX_LEARNED_CYCLES);
+});
+
+test("level shares from the old weighted/real ratio", () => {
+    assert.deepEqual(levelSharesFromRatio(1.25), [0, 0, 1]);
+    assert.deepEqual(levelSharesFromRatio(1), [0, 1, 0]);
+    assert.deepEqual(levelSharesFromRatio(0.75), [1, 0, 0]);
+    assert.deepEqual(levelSharesFromRatio(1.125).map(v => Number(v.toFixed(2))), [0, 0.5, 0.5]);
+    assert.deepEqual(levelSharesFromRatio(undefined), [0, 1, 0]);
+    assert.deepEqual(levelSharesFromRatio(2), [0, 1, 0]);
+});
+
+test("migration: an old state learned at high keeps the measured high value", () => {
+    // Real state from the user's adapter (0.1.94): 17.2 ml/m² learned, running cycle all high.
+    const restored = CleanWaterEstimator.fromJson(JSON.stringify({
+        consumedMl: 2601.07, weightedArea: 133.75, area: 107, learnedMlPerSquareMetre: 17.2, learnCycles: 1,
+        cycleFromRefill: true, selfCleans: 1, empty: false, lastRefill: "2026-12-03T03:20:57.000Z"
+    }));
+    const snap = restored.snapshot();
+    assert.equal(snap.percent, 35);
+    assert.equal(snap.learned, true);
+    assert.equal(snap.learnCycles, 1);
+    assert.equal(snap.areaSinceRefill, 107);
+    assert.equal(snap.mlPerSquareMetre[2], 21.5, "high = 17.2 × 1.25, as measured");
+    assert.equal(snap.mlPerSquareMetre[1], 17.2);
+    assert.equal(snap.learnedArea[2], 186);
+    assert.deepEqual(JSON.parse(restored.toJson()).areaByLevel, [0, 0, 107]);
+    // The new format round-trips.
+    assert.deepEqual(CleanWaterEstimator.fromJson(restored.toJson()).snapshot(), snap);
+});
+
+test("migration without a learned value or area falls back to medium", () => {
+    const restored = new CleanWaterEstimator({ consumedMl: 500, weightedArea: 0, area: 0 });
+    assert.equal(restored.snapshot().learned, false);
+    assert.deepEqual(JSON.parse(restored.toJson()).areaByLevel, [0, 0, 0]);
+});
+
+test("fit without cycles is the Xiaomi default in the level ratio", () => {
+    const [low, medium, high] = fitWaterUse([]);
+    assert.equal(medium, DEFAULT_ML_PER_SQUARE_METRE);
+    assert.equal(low, medium * 0.75);
+    assert.equal(high, medium * 1.25);
 });

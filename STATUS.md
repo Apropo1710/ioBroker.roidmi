@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 29.11.2026 · Adapterversion **0.1.83** · Branch **`main`**
+Stand: 18.12.2026 · Adapterversion **0.1.95** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -57,6 +57,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
 | Frischwasser-Schätzung mit Lernen aus Voll-bis-leer-Zyklen (`x20Plus.water`, 0.1.80), Knopf `water.refilled` für Nachfüllen vor der Leer-Meldung (0.1.81) | bestätigt: erste Leer-Meldung am 02.12.2026 erkannt, gelernter Verbrauch 17,2 ml/m² nach 232,5 m² (gewichtet); Anzeige in HomePilot korrekt; nach dem Nachfüllen setzte die Schätzung von selbst auf voll zurück, sobald die Station die Leer-Meldung aufhob (03.12.2026, ohne Reinigung) |
+| Verbrauch je m² getrennt je Wasserstufe (0.1.95): Fläche wird mit der beim Wischen gelesenen Stufe verbucht; Ausgleichsrechnung über die letzten sechs Voll-bis-leer-Zyklen, schwach zum Verhältnis 75 : 100 : 125 gezogen (`water.mlPerSquareMeterLow/Medium/High`, `water.learnedAreaLow/Medium/High`). Beim Update wird der bisherige Wert übernommen und der alte Zyklus der Stufe zugeordnet, die der laufende Zyklus zeigt (beim Nutzer: Hoch, 186 m², 21,5 ml/m²) | implementiert, nicht am Gerät bestätigt; nachgewiesen ist nur der Hoch-Wert aus dem Zyklus vom 02.12.2026. Mittel wird gemessen, sobald ein Tank überwiegend auf Mittel leer gewischt ist. Hypothese: Bei einer Raumreinigung mit abweichender Wasserstufe je Raum (z. B. Raumeinstellungen der Xiaomi-App) zeigt 4/23 nicht die tatsächlich genutzte Stufe; HomePilot sendet die aktuelle Stufe mit, dort tritt das nicht auf |
 
 ## Offene Punkte
 

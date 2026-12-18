@@ -66,13 +66,15 @@ roidmi.0
     └── water      Frischwasser der Station (Schätzung)
 ```
 
-**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche und der Wasserstufe; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Wasserstufe). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Wer nachfüllt, bevor die Station „leer“ meldet, drückt `water.refilled` – den Knopf kann man auch per Sprachbefehl auslösen (z. B. im iot-Adapter als Gerät freigeben oder über eine Alexa-Routine mit einem Skript). Gelernt wird aus jedem Zyklus von „aufgefüllt“ (Knopf oder verschwundene Leer-Meldung) bis zur Leer-Meldung; dafür den Tank beim Nachfüllen ganz füllen. Jede Selbstreinigung der Station (auch über die Xiaomi-App gestartet) zählt mit festen 200 ml (am X20+ gemessen); gelernt wird der Verbrauch je m² aus dem Rest.
+**Frischwasser-Schätzung (X20+):** Die Station hat keinen Füllstandssensor. Der Adapter schätzt den Stand des 4-Liter-Tanks aus der gewischten Fläche, getrennt nach der Wasserstufe, die beim Wischen eingestellt war; reines Saugen zählt nicht. Bis zum ersten Lernen gilt Xiaomis Angabe (4 l für bis zu 280 m², etwa 14 ml/m² bei mittlerer Stufe; Niedrig 75 %, Hoch 125 % davon). Meldet die Station den Tank als leer, lernt der Adapter daraus den tatsächlichen Verbrauch; verschwindet die Meldung wieder, gilt der Tank als aufgefüllt. Wer nachfüllt, bevor die Station „leer“ meldet, drückt `water.refilled` – den Knopf kann man auch per Sprachbefehl auslösen (z. B. im iot-Adapter als Gerät freigeben oder über eine Alexa-Routine mit einem Skript). Gelernt wird aus jedem Zyklus von „aufgefüllt“ (Knopf oder verschwundene Leer-Meldung) bis zur Leer-Meldung; dafür den Tank beim Nachfüllen ganz füllen. Der Verbrauch wird für Niedrig, Mittel und Hoch getrennt gelernt (Ausgleichsrechnung über die letzten sechs Zyklen), auch wenn die Stufe innerhalb einer Tankfüllung wechselt. Eine Stufe, die in den gelernten Zyklen kaum benutzt wurde, folgt den gemessenen im Verhältnis 75 : 100 : 125. Ein ganzer Zyklus überwiegend auf einer Stufe legt deren Wert am schnellsten fest; danach kann man wieder jederzeit vor der Leer-Meldung nachfüllen. Jede Selbstreinigung der Station (auch über die Xiaomi-App gestartet) zählt mit festen 200 ml (am X20+ gemessen).
 
 | Datenpunkt | Bedeutung |
 |---|---|
 | `water.percent` / `water.liters` | geschätzter Füllstand |
 | `water.remainingArea` | geschätzte noch wischbare Fläche bei der aktuellen Wasserstufe |
-| `water.mlPerSquareMeter`, `water.learned`, `water.learnCycles` | Verbrauch je m² bei mittlerer Stufe, ob gelernt, aus wie vielen Zyklen |
+| `water.mlPerSquareMeterLow` / `Medium` / `High` | Verbrauch je m² je Wasserstufe (gelernt oder aus dem Verhältnis abgeleitet) |
+| `water.learnedAreaLow` / `Medium` / `High` | gewischte Fläche je Stufe in den gelernten Zyklen; 0 = Stufe noch nicht gemessen |
+| `water.learned`, `water.learnCycles` | ob gelernt, aus wie vielen Zyklen insgesamt |
 | `water.areaSinceRefill` | gewischte Fläche seit dem letzten Auffüllen |
 | `water.selfCleansSinceRefill` | Selbstreinigungen der Station seit dem letzten Auffüllen |
 | `water.empty`, `water.lastRefill` | Leer-Meldung der Station, letztes erkanntes Auffüllen |
