@@ -1,29 +1,34 @@
 /**
  * Estimate of the X20+ clean water tank (station, 4 l). The station has no level sensor,
- * so consumption is derived from the mopped area and the water level, and the factor per
- * square metre is learned from full-to-empty cycles.
+ * so consumption is derived from the mopped area per water level, and the water use per
+ * square metre is learned separately for each level from full-to-empty cycles.
  *
  * - Mopped area: increments of the job area (4/3) while the robot mops (status 7 or 12,
- *   or status 1 in the modes "vacuum and mop" / "mop"). Mode "vacuum before mop" counts
- *   only its mop pass; pure vacuuming never counts. Mop washing in the station is part of
- *   the learned factor.
- * - Empty: the station reports an empty clean water tank (candidate signals, see
- *   isCleanWaterEmptySignal). When that report disappears, the tank was refilled.
- * - Station self-cleaning (status 30): each one uses a fixed, measured amount of water. It is not
- *   learned, because one empty report cannot separate it from the mopping factor; the
- *   mopping factor is learned from the water left after the self-cleanings.
- * - Learning: on an empty report after a known refill,
- *   factor = (4000 ml - self-cleanings × estimate) / weighted area.
+ *   or status 1 in the modes "vacuum and mop" / "mop"), booked on the water level read at
+ *   that moment (bits 16–17 of 4/23). Mode "vacuum before mop" counts only its mop pass;
+ *   pure vacuuming never counts. Mop washing in the station is part of the learned values.
+ * - Empty: the station reports an empty clean water tank (see isCleanWaterEmptySignal).
+ *   When that report disappears, or the refill button is pressed, the tank is full again.
+ * - Station self-cleaning (status 30): fixed, measured amount of water, not learned.
+ * - Learning: every cycle from a known refill to an empty report gives one equation
+ *   area(low)·f1 + area(medium)·f2 + area(high)·f3 = 4000 ml - self-cleanings.
+ *   The values f1–f3 are a least-squares fit over the last cycles, pulled weakly towards
+ *   the Xiaomi ratios between the levels (WATER_LEVEL_WEIGHT). A level with enough mopped
+ *   area in the cycles is determined by the measurements; a level that was hardly used
+ *   follows the measured levels in the default ratio.
  */
 export declare const CLEAN_WATER_TANK_ML = 4000;
-/** Xiaomi: a full 4 l tank mops up to 280 m². Used until the first learned value. */
+/** Xiaomi: a full 4 l tank mops up to 280 m² (medium level). Used until the first learned value. */
 export declare const DEFAULT_ML_PER_SQUARE_METRE: number;
-/** Relative consumption per water level (1 low, 2 medium, 3 high); level 2 is the reference. */
+/** Assumed relative consumption per water level (1 low, 2 medium, 3 high); only a prior, the fit overrides it. */
 export declare const WATER_LEVEL_WEIGHT: Readonly<Record<number, number>>;
+export declare const WATER_LEVELS: readonly number[];
 /** Cycles with less weighted area are too short to learn from (e.g. tank was not full). */
 export declare const MIN_LEARNING_AREA = 20;
 /** Water per station self-cleaning, measured by the user on the X20+ (05.12.2026). */
 export declare const ML_PER_STATION_SELF_CLEAN = 200;
+/** Learned cycles kept for the fit; older ones drop out so the values can follow changes. */
+export declare const MAX_LEARNED_CYCLES = 6;
 /**
  * Candidate signals for "clean water tank empty", taken from the Dreame reference integration
  * (C102GL is Dreame-based): fault 105 (clean water tank), 107 (clean water tank dry), and the
@@ -43,11 +48,16 @@ export interface CleanWaterObservation {
     fault?: number;
     lowWaterWarning?: number;
 }
+/** Values per water level, index 0 = low, 1 = medium, 2 = high. */
+export type PerLevel = [number, number, number];
 export interface CleanWaterSnapshot {
     percent: number;
     liters: number;
     remainingArea: number;
-    mlPerSquareMetre: number;
+    /** Water use per m² for low, medium and high (learned or derived from the default). */
+    mlPerSquareMetre: PerLevel;
+    /** Mopped area per level in the learned cycles; 0 means the level is not measured yet. */
+    learnedArea: PerLevel;
     learned: boolean;
     learnCycles: number;
     areaSinceRefill: number;
@@ -57,36 +67,62 @@ export interface CleanWaterSnapshot {
 }
 export type CleanWaterEvent = {
     type: "empty";
-    learnedMlPerSquareMetre?: number;
-    weightedArea: number;
+    learned: boolean;
+    mlPerSquareMetre: PerLevel;
+    area: PerLevel;
 } | {
     type: "refilled";
 } | {
     type: "refilledManually";
 };
+export interface LearnedCycle {
+    /** Mopped area per level in m². */
+    area: PerLevel;
+    /** Water used for mopping in ml (tank minus self-cleanings). */
+    ml: number;
+}
 interface PersistedState {
     consumedMl: number;
-    weightedArea: number;
-    area: number;
-    learnedMlPerSquareMetre?: number;
+    /** Mopped area per level since the last refill. */
+    areaByLevel: PerLevel;
+    cycles: LearnedCycle[];
     learnCycles: number;
     cycleFromRefill: boolean;
     selfCleans: number;
     empty: boolean;
     lastRefill: string;
 }
+/** State written by 0.1.80–0.1.94: one factor for the medium level, area only weighted. */
+interface LegacyState {
+    weightedArea?: unknown;
+    area?: unknown;
+    learnedMlPerSquareMetre?: unknown;
+}
 export declare function isMopping(vacuumState: number | undefined, cleaningMode: number | undefined): boolean;
+/**
+ * Splits a weighted/real area ratio of the old state into shares per level. The old state
+ * only kept the sum, so a ratio of 1.25 means "all high", 1.1 a mix of medium and high.
+ * Without a usable ratio everything counts as medium, which matches the old calculation.
+ */
+export declare function levelSharesFromRatio(ratio: number | undefined): PerLevel;
+/**
+ * Water use per m² for each level from the learned cycles: least squares over the cycles
+ * plus a weak pull towards the default ratio, scaled to the measured overall consumption.
+ */
+export declare function fitWaterUse(cycles: readonly LearnedCycle[]): PerLevel;
 export declare class CleanWaterEstimator {
     private state;
+    private factors;
     private lastArea?;
     private lastWaterLevel;
     private lastLowWater?;
     private lastVacuumState?;
     private initialized;
-    constructor(persisted?: Partial<PersistedState>);
+    constructor(persisted?: Partial<PersistedState> & LegacyState);
     static fromJson(json: unknown): CleanWaterEstimator;
     toJson(): string;
-    get mlPerSquareMetre(): number;
+    /** Water use per m² at the given level (1–3). */
+    mlPerSquareMetre(level: number): number;
     /**
      * Feed the vacuum state of one successful poll. Returns true when a station self-cleaning
      * starts (change to status 30); its water is then counted. The first state after an
