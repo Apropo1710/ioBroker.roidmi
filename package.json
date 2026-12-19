@@ -23,6 +23,10 @@
     "robot-vacuum"
   ],
   "author": "Apropo1710",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Apropo1710/ioBroker.roidmi.git"
+  },
   "license": "UNLICENSED",
   "private": true,
   "engines": {
