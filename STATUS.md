@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 18.12.2026 · Adapterversion **0.1.95** · Branch **`main`**
+Stand: 28.12.2026 · Adapterversion **0.1.96** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -57,7 +57,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Zeitpläne lesen, automatisch abgleichen, aktivieren/deaktivieren, bestehende bearbeiten | bestätigt |
 | Kindersicherung, Fortsetzen nach dem Laden, Orten (`locate`) | implementiert, Live-Test nicht dokumentiert |
 | Frischwasser-Schätzung mit Lernen aus Voll-bis-leer-Zyklen (`x20Plus.water`, 0.1.80), Knopf `water.refilled` für Nachfüllen vor der Leer-Meldung (0.1.81) | bestätigt: erste Leer-Meldung am 02.12.2026 erkannt, gelernter Verbrauch 17,2 ml/m² nach 232,5 m² (gewichtet); Anzeige in HomePilot korrekt; nach dem Nachfüllen setzte die Schätzung von selbst auf voll zurück, sobald die Station die Leer-Meldung aufhob (03.12.2026, ohne Reinigung) |
-| Verbrauch je m² getrennt je Wasserstufe (0.1.95): Fläche wird mit der beim Wischen gelesenen Stufe verbucht; Ausgleichsrechnung über die letzten sechs Voll-bis-leer-Zyklen, schwach zum Verhältnis 75 : 100 : 125 gezogen (`water.mlPerSquareMeterLow/Medium/High`, `water.learnedAreaLow/Medium/High`). Beim Update wird der bisherige Wert übernommen und der alte Zyklus der Stufe zugeordnet, die der laufende Zyklus zeigt (beim Nutzer: Hoch, 186 m², 21,5 ml/m²) | implementiert, nicht am Gerät bestätigt; nachgewiesen ist nur der Hoch-Wert aus dem Zyklus vom 02.12.2026. Mittel wird gemessen, sobald ein Tank überwiegend auf Mittel leer gewischt ist. Im Einsatz gibt es keine abweichenden Wasserstufen je Raum; die Stufe wird vor dem Start für alle Räume gesetzt (HomePilot oder Xiaomi-App, beide Richtungen bestätigt) |
+| Verbrauch je m² getrennt je Wasserstufe (0.1.95): Fläche wird mit der beim Wischen gelesenen Stufe verbucht; Ausgleichsrechnung über die letzten sechs Voll-bis-leer-Zyklen, schwach zum Verhältnis 75 : 100 : 125 gezogen (`water.mlPerSquareMeterLow/Medium/High`, `water.learnedAreaLow/Medium/High`). Rest bei der Leer-Meldung fest 400 ml (0.1.96): gelernt wird nur das Wasser bis zur Meldung, die Schätzung zeigt bei der Meldung 10 % | bestätigt: zweiter Zyklus am 28.12.2026 erkannt und gelernt (130 m² Mittel, 48 m² Hoch); Rest bei der Meldung 400 ml vom Nutzer gemessen (Tank vorher bis Max-Linie gefüllt, keine Selbstreinigung). Ergebnis mit Rest: Mittel 20,4, Hoch 19,4 ml/m² – beide nahezu gleich, die angenommenen 125 % für Hoch stimmen nicht; Niedrig ist nicht gemessen und folgt weiter dem Verhältnis. Offen: ob der Rest bei der Meldung konstant ist (die App meldet „nicht ausreichend für diese Reinigung“, Hypothese: abhängig von der geplanten Reinigung). Im Einsatz gibt es keine abweichenden Wasserstufen je Raum |
 
 ## Offene Punkte
 

@@ -11,7 +11,7 @@
  *   When that report disappears, or the refill button is pressed, the tank is full again.
  * - Station self-cleaning (status 30): fixed, measured amount of water, not learned.
  * - Learning: every cycle from a known refill to an empty report gives one equation
- *   area(low)·f1 + area(medium)·f2 + area(high)·f3 = 4000 ml - self-cleanings.
+ *   area(low)·f1 + area(medium)·f2 + area(high)·f3 = 4000 ml - reserve at the report - self-cleanings.
  *   The values f1–f3 are a least-squares fit over the last cycles, pulled weakly towards
  *   the Xiaomi ratios between the levels (WATER_LEVEL_WEIGHT). A level with enough mopped
  *   area in the cycles is determined by the measurements; a level that was hardly used
@@ -27,6 +27,12 @@ export declare const WATER_LEVELS: readonly number[];
 export declare const MIN_LEARNING_AREA = 20;
 /** Water per station self-cleaning, measured by the user on the X20+ (05.12.2026). */
 export declare const ML_PER_STATION_SELF_CLEAN = 200;
+/**
+ * Water still in the tank when the station reports it empty (low-water warning 4/41 = 1,
+ * "not enough water for this cleaning"); measured by the user on the X20+ (28.12.2026).
+ * Learning counts only the water used up to the report.
+ */
+export declare const ML_LEFT_AT_EMPTY_REPORT = 400;
 /** Learned cycles kept for the fit; older ones drop out so the values can follow changes. */
 export declare const MAX_LEARNED_CYCLES = 6;
 /**
@@ -78,7 +84,7 @@ export type CleanWaterEvent = {
 export interface LearnedCycle {
     /** Mopped area per level in m². */
     area: PerLevel;
-    /** Water used for mopping in ml (tank minus self-cleanings). */
+    /** Full tank minus self-cleanings in ml; the reserve at the empty report is subtracted when fitting. */
     ml: number;
 }
 interface PersistedState {

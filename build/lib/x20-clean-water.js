@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CleanWaterEstimator = exports.EMPTY_LOW_WATER_VALUES = exports.EMPTY_FAULT_CODES = exports.MAX_LEARNED_CYCLES = exports.ML_PER_STATION_SELF_CLEAN = exports.MIN_LEARNING_AREA = exports.WATER_LEVELS = exports.WATER_LEVEL_WEIGHT = exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML = void 0;
+exports.CleanWaterEstimator = exports.EMPTY_LOW_WATER_VALUES = exports.EMPTY_FAULT_CODES = exports.MAX_LEARNED_CYCLES = exports.ML_LEFT_AT_EMPTY_REPORT = exports.ML_PER_STATION_SELF_CLEAN = exports.MIN_LEARNING_AREA = exports.WATER_LEVELS = exports.WATER_LEVEL_WEIGHT = exports.DEFAULT_ML_PER_SQUARE_METRE = exports.CLEAN_WATER_TANK_ML = void 0;
 exports.isCleanWaterEmptySignal = isCleanWaterEmptySignal;
 exports.isMopping = isMopping;
 exports.levelSharesFromRatio = levelSharesFromRatio;
@@ -19,7 +19,7 @@ const xiaomi_x20plus_profile_1 = require("./xiaomi-x20plus-profile");
  *   When that report disappears, or the refill button is pressed, the tank is full again.
  * - Station self-cleaning (status 30): fixed, measured amount of water, not learned.
  * - Learning: every cycle from a known refill to an empty report gives one equation
- *   area(low)·f1 + area(medium)·f2 + area(high)·f3 = 4000 ml - self-cleanings.
+ *   area(low)·f1 + area(medium)·f2 + area(high)·f3 = 4000 ml - reserve at the report - self-cleanings.
  *   The values f1–f3 are a least-squares fit over the last cycles, pulled weakly towards
  *   the Xiaomi ratios between the levels (WATER_LEVEL_WEIGHT). A level with enough mopped
  *   area in the cycles is determined by the measurements; a level that was hardly used
@@ -35,6 +35,14 @@ exports.WATER_LEVELS = [1, 2, 3];
 exports.MIN_LEARNING_AREA = 20;
 /** Water per station self-cleaning, measured by the user on the X20+ (05.12.2026). */
 exports.ML_PER_STATION_SELF_CLEAN = 200;
+/**
+ * Water still in the tank when the station reports it empty (low-water warning 4/41 = 1,
+ * "not enough water for this cleaning"); measured by the user on the X20+ (28.12.2026).
+ * Learning counts only the water used up to the report.
+ */
+exports.ML_LEFT_AT_EMPTY_REPORT = 400;
+/** The estimate stops at the reserve until the station reports empty. */
+const MAX_CONSUMED_ML = exports.CLEAN_WATER_TANK_ML - exports.ML_LEFT_AT_EMPTY_REPORT;
 /** Do not learn when the self-cleanings would account for more than half of the tank. */
 const MIN_MOPPING_SHARE = 0.5;
 /** Learned cycles kept for the fit; older ones drop out so the values can follow changes. */
@@ -77,6 +85,8 @@ function levelSharesFromRatio(ratio) {
     const low = Math.min(1, (1 - ratio) / 0.25);
     return [low, 1 - low, 0];
 }
+/** Water used for mopping up to the empty report. */
+const usableMl = (cycle) => Math.max(0, cycle.ml - exports.ML_LEFT_AT_EMPTY_REPORT);
 /** Solves a 3×3 linear system by Gaussian elimination; undefined if singular. */
 function solve3(matrix, vector) {
     const m = matrix.map((row, i) => [...row, vector[i]]);
@@ -106,7 +116,7 @@ function fitWaterUse(cycles) {
     let totalMl = 0;
     let totalWeighted = 0;
     for (const cycle of cycles) {
-        totalMl += cycle.ml;
+        totalMl += usableMl(cycle);
         totalWeighted += exports.WATER_LEVELS.reduce((sum, level, i) => sum + cycle.area[i] * weightOf(level), 0);
     }
     const scale = totalWeighted > 0 ? totalMl / totalWeighted : exports.DEFAULT_ML_PER_SQUARE_METRE;
@@ -118,7 +128,7 @@ function fitWaterUse(cycles) {
     const vector = prior.map(p => lambda * p);
     for (const cycle of cycles) {
         for (let i = 0; i < 3; i++) {
-            vector[i] += cycle.area[i] * cycle.ml;
+            vector[i] += cycle.area[i] * usableMl(cycle);
             for (let j = 0; j < 3; j++)
                 matrix[i][j] += cycle.area[i] * cycle.area[j];
         }
@@ -162,7 +172,8 @@ class CleanWaterEstimator {
             }
         }
         this.state = {
-            consumedMl: Math.min(exports.CLEAN_WATER_TANK_ML, num(persisted?.consumedMl, 0)),
+            // Older states counted an empty tank as 4000 ml used; the reserve is still in it.
+            consumedMl: Math.min(MAX_CONSUMED_ML, num(persisted?.consumedMl, 0)),
             areaByLevel,
             cycles,
             learnCycles: Math.max(cycles.length, Math.floor(num(persisted?.learnCycles, 0))),
@@ -201,7 +212,7 @@ class CleanWaterEstimator {
         if (vacuumState !== xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS || previous === undefined || previous === xiaomi_x20plus_profile_1.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS)
             return false;
         this.state.selfCleans++;
-        this.state.consumedMl = Math.min(exports.CLEAN_WATER_TANK_ML * 0.98, this.state.consumedMl + exports.ML_PER_STATION_SELF_CLEAN);
+        this.state.consumedMl = Math.min(MAX_CONSUMED_ML, this.state.consumedMl + exports.ML_PER_STATION_SELF_CLEAN);
         return true;
     }
     /** Feed one successful poll. Returns an event when the tank was reported empty or refilled. */
@@ -225,7 +236,7 @@ class CleanWaterEstimator {
             this.initialized = true;
             if (emptyNow && !this.state.empty) {
                 this.state.empty = true;
-                this.state.consumedMl = exports.CLEAN_WATER_TANK_ML;
+                this.state.consumedMl = MAX_CONSUMED_ML;
                 this.state.cycleFromRefill = false;
             }
             else if (!emptyNow && this.state.empty) {
@@ -273,21 +284,22 @@ class CleanWaterEstimator {
     }
     addMoppedArea(area) {
         this.state.areaByLevel[this.lastWaterLevel - 1] += area;
-        // Keep a little headroom: the tank is only "empty" once the station says so.
-        this.state.consumedMl = Math.min(exports.CLEAN_WATER_TANK_ML * 0.98, this.state.consumedMl + area * this.mlPerSquareMetre(this.lastWaterLevel));
+        // The estimate stops at the reserve: the tank is only "empty" once the station says so.
+        this.state.consumedMl = Math.min(MAX_CONSUMED_ML, this.state.consumedMl + area * this.mlPerSquareMetre(this.lastWaterLevel));
     }
     markEmpty() {
         const area = [...this.state.areaByLevel];
         const weightedArea = exports.WATER_LEVELS.reduce((sum, level, i) => sum + area[i] * weightOf(level), 0);
         const moppingMl = exports.CLEAN_WATER_TANK_ML - this.state.selfCleans * exports.ML_PER_STATION_SELF_CLEAN;
-        const learn = this.state.cycleFromRefill && weightedArea >= exports.MIN_LEARNING_AREA && moppingMl >= exports.CLEAN_WATER_TANK_ML * MIN_MOPPING_SHARE;
+        const learn = this.state.cycleFromRefill && weightedArea >= exports.MIN_LEARNING_AREA
+            && moppingMl - exports.ML_LEFT_AT_EMPTY_REPORT >= exports.CLEAN_WATER_TANK_ML * MIN_MOPPING_SHARE;
         if (learn) {
             this.state.cycles = [...this.state.cycles, { area, ml: moppingMl }].slice(-exports.MAX_LEARNED_CYCLES);
             this.state.learnCycles++;
             this.factors = fitWaterUse(this.state.cycles);
         }
         this.state.empty = true;
-        this.state.consumedMl = exports.CLEAN_WATER_TANK_ML;
+        this.state.consumedMl = MAX_CONSUMED_ML;
         this.state.cycleFromRefill = false;
         return {
             type: "empty",
