@@ -154,6 +154,14 @@ export declare const XIAOMI_X20_PLUS_PROPERTIES: {
  * Status 13 (Charging complete) is also confirmed by the user's live X20+ data.
  */
 export declare const XIAOMI_X20_PLUS_STATUS: Readonly<Record<number, string>>;
+/**
+ * Fault codes (2/2), meanings from Tasshack/dreame-vacuum (C102GL is Dreame-based). Only code 68
+ * has been observed on the user's X20+ (31.12.2026). Codes for hardware the X20+ does not have
+ * are left out and stay numeric.
+ */
+export declare const XIAOMI_X20_PLUS_FAULTS: Readonly<Record<number, string>>;
+/** Log line for a new fault code; unknown codes stay numeric so they can be looked up. */
+export declare function describeXiaomiX20PlusFault(code: number): string;
 /** Status the X20+ reports while the station cleans itself (robot outside, tray filled and drained). */
 export declare const XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = 30;
 /**
