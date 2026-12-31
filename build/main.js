@@ -974,7 +974,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
                 }
                 if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
                     if (lastFault !== undefined && waterObservation.fault !== 0)
-                        this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);
+                        this.log.info((0, xiaomi_x20plus_profile_1.describeXiaomiX20PlusFault)(waterObservation.fault));
                     lastFault = waterObservation.fault;
                 }
                 await this.updateCleanWater(prefix, cleanWater, waterObservation);

@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
+exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = exports.XIAOMI_X20_PLUS_FAULTS = exports.XIAOMI_X20_PLUS_STATUS = exports.XIAOMI_X20_PLUS_PROPERTIES = exports.XIAOMI_X20_PLUS_LIFETIME_PROPERTIES = exports.XIAOMI_X20_PLUS_STATION_PROPERTIES = exports.XIAOMI_X20_PLUS_OPTIONAL_SETTINGS = exports.XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS = exports.XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES = exports.XIAOMI_X20_PLUS_MODEL = void 0;
 exports.getX20PlusResetReadback = getX20PlusResetReadback;
+exports.describeXiaomiX20PlusFault = describeXiaomiX20PlusFault;
 exports.isXiaomiX20PlusLocalOnlyAction = isXiaomiX20PlusLocalOnlyAction;
 exports.decideStationSelfCleanRetry = decideStationSelfCleanRetry;
 exports.canStartStationSelfClean = canStartStationSelfClean;
@@ -100,6 +101,126 @@ exports.XIAOMI_X20_PLUS_STATUS = {
     // Confirmed on the user's X20+ (05.12.2026): status 30 for the whole station self-cleaning.
     30: "Selbstreinigung der Station"
 };
+/**
+ * Fault codes (2/2), meanings from Tasshack/dreame-vacuum (C102GL is Dreame-based). Only code 68
+ * has been observed on the user's X20+ (31.12.2026). Codes for hardware the X20+ does not have
+ * are left out and stay numeric.
+ */
+exports.XIAOMI_X20_PLUS_FAULTS = {
+    1: "Räder hängen in der Luft",
+    2: "Absturzsensor gestört – Sensor reinigen",
+    3: "Stoßsensor klemmt",
+    4: "Roboter steht schräg",
+    5: "Stoßsensor klemmt",
+    6: "Räder hängen in der Luft",
+    7: "Optischer Bewegungssensor gestört",
+    8: "Staubbehälter fehlt",
+    9: "Wassertank fehlt",
+    10: "Wassertank leer",
+    11: "Filter feucht oder verstopft",
+    12: "Hauptbürste umwickelt",
+    13: "Seitenbürste umwickelt",
+    14: "Filter feucht oder verstopft",
+    15: "Roboter steckt fest oder linkes Rad blockiert",
+    16: "Roboter steckt fest oder rechtes Rad blockiert",
+    17: "Roboter steckt fest, kann sich nicht drehen",
+    18: "Roboter steckt fest, kann nicht vorwärts fahren",
+    19: "Station nicht gefunden",
+    20: "Akku schwach",
+    21: "Ladefehler – Ladekontakte reinigen",
+    22: "Akkustand fehlerhaft",
+    23: "Interner Fehler",
+    24: "Visueller Positionssensor gestört – Sensor reinigen",
+    25: "Bewegungssensor gestört",
+    26: "Optischer Sensor verschmutzt",
+    27: "Infrarotsensor verdeckt",
+    28: "Station hat keinen Strom",
+    29: "Akkufehler – Akkutemperatur prüfen",
+    30: "Lüfterdrehzahl fehlerhaft",
+    31: "Linkes Rad blockiert",
+    32: "Rechtes Rad blockiert",
+    33: "Beschleunigungssensor gestört",
+    34: "Gyrosensor gestört",
+    35: "Gyrosensor gestört",
+    36: "Linker Magnetsensor gestört",
+    37: "Rechter Magnetsensor gestört",
+    38: "Flusssensor gestört",
+    39: "Infrarotsensor gestört",
+    40: "Kamera gestört",
+    41: "Starkes Magnetfeld erkannt",
+    42: "Wasserpumpe gestört",
+    43: "Interne Uhr gestört",
+    44: "Interner Fehler",
+    45: "Interner Fehler",
+    46: "Interner Fehler",
+    47: "Weg blockiert, fährt zur Station zurück",
+    48: "Laser-Abstandssensor gestört",
+    49: "Stoßsensor des Lasers klemmt",
+    50: "Wasserpumpe gestört",
+    51: "Filter feucht oder verstopft",
+    54: "Kantensensor gestört – Sensor reinigen",
+    55: "Roboter steht auf Teppich",
+    56: "3D-Hindernissensor gestört – Sensor reinigen",
+    57: "Kantensensor gestört – Sensor reinigen",
+    58: "Ultraschallsensor gestört",
+    59: "Roboter steht in einer Sperrzone oder an einer virtuellen Wand",
+    61: "Weg blockiert – Türen und Hindernisse prüfen",
+    62: "Weg blockiert – Türen und Hindernisse prüfen",
+    63: "Weg blockiert, fährt zur Station zurück",
+    64: "Weg blockiert, fährt zur Station zurück",
+    65: "Roboter steht in einem Sperrbereich",
+    66: "Roboter steht in einem Sperrbereich",
+    67: "Roboter steht in einem Sperrbereich",
+    68: "Wischen beendet, Wischpads reinigen",
+    69: "Wischpad während der Reinigung abgefallen",
+    70: "Wischpad während der Reinigung abgefallen",
+    71: "Wischpad dreht sich nicht mehr",
+    72: "Wischpad dreht sich nicht mehr",
+    74: "Wischpads konnten nicht angebracht werden",
+    75: "Akku fast leer, Roboter schaltet sich ab",
+    78: "Roboter steht in einem ausgeblendeten Bereich",
+    82: "Boden zu rutschig",
+    85: "Sitz der Wischpads prüfen",
+    89: "Interner Fehler",
+    91: "Roboter steckt zwischen Tischen und Stühlen fest",
+    92: "Roboter steckt in einem engen Durchgang fest",
+    93: "Roboter steckt an einer Stufe oder Schwelle fest",
+    94: "Roboter steckt unter einem niedrigen Möbel fest",
+    95: "Rampe mit Absturzgefahr erkannt",
+    96: "Hindernis auf dem Weg",
+    97: "Person oder Haustier auf dem Weg",
+    98: "Roboter rutscht – Haupträder reinigen",
+    99: "Roboter rutscht auf dem Teppich",
+    101: "Staubbeutel voll oder Luftkanal verstopft",
+    102: "Stationsdeckel offen oder Staubbeutel fehlt",
+    103: "Stationsdeckel offen oder Staubbeutel fehlt",
+    104: "Staubbeutel voll oder Luftkanal verstopft",
+    105: "Frischwassertank fehlt",
+    106: "Schmutzwassertank voll oder nicht eingesetzt",
+    107: "Frischwassertank fast leer",
+    108: "Schmutzwassertank voll oder nicht eingesetzt",
+    109: "Schmutzwassertank verstopft",
+    110: "Pumpe des Schmutzwassertanks gestört",
+    111: "Waschplatte nicht richtig eingesetzt",
+    112: "Wasserstand in der Waschplatte ungewöhnlich – Waschplatte reinigen",
+    114: "Reinigung beendet, Waschplatte reinigen",
+    116: "Frischwassertank fast leer",
+    117: "Station hat keinen Strom",
+    118: "Wasserstand im Schmutzwassertank zu hoch",
+    119: "Wasserstand in der Waschplatte zu hoch",
+    120: "Wischpad liegt nicht in der Station",
+    121: "Staubbeutel voll oder Luftkanal verstopft",
+    124: "Waschplatte arbeitet nicht",
+    125: "Abpumpen des Schmutzwassers gestört",
+    1000: "Rückkehr zur Station fehlgeschlagen"
+};
+/** Codes that report a finished job with a care reminder, not a malfunction. */
+const XIAOMI_X20_PLUS_NOTICE_CODES = [68, 114];
+/** Log line for a new fault code; unknown codes stay numeric so they can be looked up. */
+function describeXiaomiX20PlusFault(code) {
+    const kind = XIAOMI_X20_PLUS_NOTICE_CODES.includes(code) ? "notice" : "fault";
+    return `Xiaomi X20+ reports ${kind} code ${code}: ${exports.XIAOMI_X20_PLUS_FAULTS[code] ?? "unknown meaning"}`;
+}
 /** Status the X20+ reports while the station cleans itself (robot outside, tray filled and drained). */
 exports.XIAOMI_X20_PLUS_SELF_CLEAN_STATUS = 30;
 /**
