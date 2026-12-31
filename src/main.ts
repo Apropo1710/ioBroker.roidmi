@@ -3,7 +3,7 @@ import { MiioClient } from "./lib/miio-client";
 import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean-water";
 import { OutageReporter, ConnectionStats, isInstanceConnected, nextPollDelayMs, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, describeXiaomiX20PlusFault, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -986,7 +986,7 @@ class RoidmiAdapter extends Adapter {
                     await this.setStateAsync(prefix + "status.lastStationSelfClean", { val: new Date().toISOString(), ack: true });
                 }
                 if (waterObservation.fault !== undefined && waterObservation.fault !== lastFault) {
-                    if (lastFault !== undefined && waterObservation.fault !== 0) this.log.info(`Xiaomi X20+ reports fault code ${waterObservation.fault}`);
+                    if (lastFault !== undefined && waterObservation.fault !== 0) this.log.info(describeXiaomiX20PlusFault(waterObservation.fault));
                     lastFault = waterObservation.fault;
                 }
                 await this.updateCleanWater(prefix, cleanWater, waterObservation);

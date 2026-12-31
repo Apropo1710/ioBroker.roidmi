@@ -27,7 +27,7 @@ src/lib/
   roidmi-cleaning-schedules.ts  bestehende Zeitpläne gezielt ändern und prüfen
 
   Xiaomi X20+
-  xiaomi-x20plus-profile.ts     MIoT-Profil (Properties, Pollgruppen, Statustexte)
+  xiaomi-x20plus-profile.ts     MIoT-Profil (Properties, Pollgruppen, Status- und Fehlertexte)
   xiaomi-dreame-map.ts          Parser für die Cloud-Karte des C102GL (Räume, aktive Auswahl)
   xiaomi-room-cleaning.ts       Raumreinigungs-Payload SIID 4 / AIID 1, Reinigungsart-Bits
   xiaomi-room-clean-status.ts   prüft nach dem Befehl, ob die Reinigung tatsächlich startet

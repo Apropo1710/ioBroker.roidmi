@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.96",
+    "version": "0.1.97",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.97": {
+        "en": "X20+: fault codes are logged with their meaning; reminders such as code 68 (mopping finished, clean the mop pads) are no longer called a fault",
+        "de": "X20+: Fehlercodes stehen mit Bedeutung im Log; Hinweise wie Code 68 (Wischen beendet, Wischpads reinigen) heißen nicht mehr Fehler"
+      },
       "0.1.96": {
         "en": "Clean water estimate: the station reports the tank empty with about 400 ml left (measured); learning counts only the water used up to the report, the estimate shows the reserve at the report",
         "de": "Frischwasser-Schätzung: Die Station meldet den Tank mit etwa 400 ml Rest als leer (gemessen); gelernt wird nur das Wasser bis zur Meldung, die Anzeige zeigt bei der Meldung den Rest"
@@ -102,10 +106,6 @@
       "0.1.78": {
         "en": "Token hint only while no request has succeeded since the adapter start; single lost replies no longer suggest a token change",
         "de": "Token-Hinweis nur, solange seit dem Adapterstart keine Anfrage gelungen ist; einzelne verlorene Antworten deuten nicht mehr auf einen neuen Token hin"
-      },
-      "0.1.77": {
-        "en": "Larger text for the setup guide in the settings",
-        "de": "Größere Schrift für die Einrichtungsanleitung in den Einstellungen"
       }
     },
     "adminUI": {
