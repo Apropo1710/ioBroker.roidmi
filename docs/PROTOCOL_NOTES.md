@@ -105,7 +105,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Wert | SIID / PIID | Hinweis |
 |---|---|---|
 | Status | 2 / 1 | Texte in `xiaomi-x20plus-profile.ts`. 30 = Selbstreinigung der Station, am X20+ nachgewiesen (05.12.2026): 13 → 30 beim Start, 30 bleibt bis zum Zurückstellen, dann 5 → 13. Auftragsstatus 4/7 dabei 27 (Füllen), 28 (ab etwa 3 Minuten, vermutlich Abpumpen), 29 (Rückkehr); Stationsstatus 4/25 blieb 0 |
-| Fehler | 2 / 2 | |
+| Fehler | 2 / 2 | Texte in `xiaomi-x20plus-profile.ts`, Bedeutungen aus Tasshack/dreame-vacuum. Am X20+ beobachtet (31.12.2026): 68 nach einer Raumreinigung, im selben Poll wie der Wechsel auf „Trocknet“ (Status 8) – ein Hinweis, kein Defekt. Die übrigen Codes sind am X20+ nicht beobachtet |
 | Saugleistung | 2 / 3 | 0–3 |
 | Akku / Ladestatus | 3 / 1, 3 / 2 | |
 | Arbeitsmodus, Dauer, Fläche | 4 / 1, 4 / 2, 4 / 3 | |
@@ -118,7 +118,7 @@ Hardwaregetestete Referenz: https://github.com/ilirdokle43/HA-Xiaomi-Vacuum-Loca
 | Wassermangel-Warnung | 4 / 41 | alle 5 Minuten; nach Dreame-Referenz 0 keine, 1–4 kein Wasser, 5 wenig Wasser, 6 Tank fehlt. Am X20+ nachgewiesen (02./03.12.2026): 1 bei leerem Frischwassertank (`fault` dabei 0); nach dem Nachfüllen zunächst 2, ohne Reinigung in der Nacht 0. Wann die Station neu prüft, ist nicht belegt – Vermutung: beim nächtlichen Neustart gegen 4 Uhr. Bei der Meldung waren am 28.12.2026 noch 400 ml im Tank (gemessen); die Xiaomi-App zeigt dazu „nicht ausreichend Wasser, um diese Reinigung durchzuführen“ |
 | Zeitpläne | 8 / 2 | über Xiaomi Cloud, siehe unten |
 
-Fehlercodes für den Frischwassertank laut Dreame-Referenz: 105 (Frischwassertank), 107 (Frischwassertank leer). Am X20+ bei leerem Tank (02.12.2026) nicht aufgetreten – die Meldung kam allein über 4/41. Der Adapter wertet beide weiter aus und protokolliert jeden neuen Fehlercode als Info.
+Fehlercodes für den Frischwassertank laut Dreame-Referenz: 105 (Frischwassertank fehlt), 107 (Frischwassertank fast leer). Am X20+ bei leerem Tank (02.12.2026) nicht aufgetreten – die Meldung kam allein über 4/41. Der Adapter wertet beide weiter aus und protokolliert jeden neuen Fehlercode mit Klartext als Info.
 
 Die Firmware verwirft zu große `get_properties`-Antworten ohne Fehlermeldung; deshalb wird in kleinen Gruppen gelesen.
 

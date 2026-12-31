@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 28.12.2026 · Adapterversion **0.1.96** · Branch **`main`**
+Stand: 31.12.2026 · Adapterversion **0.1.97** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -47,6 +47,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Start, Pause/Fortsetzen, Rückkehr zur Station | bestätigt (`stop` wurde entfernt, verhielt sich wie Pause) |
 | Saugleistung (`suction`), Reinigungsart (`cleaningMode`), Wasserstufe (`mopMode`), jeweils in beide Richtungen mit der Xiaomi-App | bestätigt |
 | Teppich-Boost (`carpetBoost`) | bestätigt |
+| Fehlercodes mit Klartext im Log (0.1.97), Hinweise wie 68 „Wischen beendet, Wischpads reinigen“ als „notice“ statt „fault“ | implementiert; Bedeutungen aus der Dreame-Referenz, am Gerät bisher nur Code 68 beobachtet |
 | Raumkarte/Räume über Xiaomi Cloud (`control.refreshRooms`) | bestätigt |
 | Raumreinigung: einzelne Räume, mehrere Räume (auch mehr als drei, verschiedene Kombinationen) | bestätigt |
 | Statusabfrage einmalig 5 s und 15 s nach angenommenem Start, Pause, Station oder Raumreinigung (0.1.84; Anlass: HomePilot zeigte „Reinigung läuft“ erst nach bis zu einer Minute); Startbeobachtung der Raumreinigung über 5 statt 3 Abfragen | implementiert, nicht am Gerät bestätigt |

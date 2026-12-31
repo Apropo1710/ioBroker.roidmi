@@ -6,7 +6,8 @@ const {
   XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES,
   XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS,
   XIAOMI_X20_PLUS_STATUS,
-  getXiaomiX20PlusStatusText
+  getXiaomiX20PlusStatusText,
+  describeXiaomiX20PlusFault
 } = require("../build/lib/xiaomi-x20plus-profile.js");
 
 test("Xiaomi X20+ model profile stays model-specific", () => {
@@ -32,4 +33,10 @@ test("Xiaomi X20+ status labels map known firmware values", () => {
 test("unknown Xiaomi statuses remain explicit", () => {
   assert.equal(getXiaomiX20PlusStatusText(77), "Unbekannter Xiaomi-Status (77)");
   assert.ok(Object.keys(XIAOMI_X20_PLUS_STATUS).length > 10);
+});
+
+test("Xiaomi X20+ fault codes are logged in plain text", () => {
+  assert.equal(describeXiaomiX20PlusFault(68), "Xiaomi X20+ reports notice code 68: Wischen beendet, Wischpads reinigen");
+  assert.equal(describeXiaomiX20PlusFault(12), "Xiaomi X20+ reports fault code 12: Hauptbürste umwickelt");
+  assert.equal(describeXiaomiX20PlusFault(999), "Xiaomi X20+ reports fault code 999: unknown meaning");
 });
