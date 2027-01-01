@@ -77,6 +77,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 Hier stehen Wünsche und kleine Mängel, die kein eigenes Update wert sind. Sie werden beim nächsten ohnehin anstehenden Update alle mit eingebaut und danach hier gelöscht.
 
 - **Fehlende Zwischenebenen im Objektbaum anlegen** (Nutzerwunsch 01.01.2027, Befund Admin 8.5.4 „Gesundheit“ → „Adapter-Diagnose“): Unter `evePlus.rooms.<Raum-ID>` gibt es Datenpunkte, aber kein Objekt für den Raum selbst (5 Räume). Beim Anlegen der Raum-Datenpunkte den Raum als `channel` mit Raumnamen mit anlegen, auch bei bestehenden Installationen; IDs und vorhandene Objekte unverändert lassen.
+- **Kanalnamen mit Roboternamen** (Nutzerwunsch 01.01.2027): `evePlus.status` und `x20Plus.status` heißen beide nur „Status“, dadurch sind die Akkus in der Batterieliste des Admin nicht zu unterscheiden. Anzeigenamen auf „EVE Plus Status“ und „X20+ Status“ ändern, auch bei bestehenden Installationen, aber nur, wenn dort noch der alte Standardname „Status“ steht (vom Nutzer vergebene Namen behalten). Nur `common.name`, die IDs bleiben.
 
 ## Verbindliche Projektregeln
 
