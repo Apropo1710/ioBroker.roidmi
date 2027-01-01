@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 31.12.2026 · Adapterversion **0.1.97** · Branch **`main`**
+Stand: 01.01.2027 · Adapterversion **0.1.98** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -18,6 +18,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 
 | Funktion | Stand |
 |---|---|
+| Objektbaum (0.1.98): eigener Kanal je EVE-Plus-Raum mit Raumnamen, Status-Kanäle mit Roboternamen; beides auch bei bestehenden Installationen, selbst vergebene Namen bleiben | implementiert, in ioBroker noch nicht bestätigt |
 | Neustart-Erkennung über den Handshake-Zähler, Einstufung von Ausfällen im Log (0.1.70) | bestätigt (X20+-Neustart 23.11. als Info gemeldet; EVE-Plus-Ausfall ohne Neustart als Warnung) |
 | `info.connection` auf Instanzebene für die Admin-Anzeige (0.1.71) | bestätigt |
 | Token nach WLAN-Wechsel aus der Xiaomi-Cloud übernehmen: Knopf in den Instanzeinstellungen (0.1.74) oder `<roboter>.control.refreshToken` (0.1.73) | bestätigt (beide Roboter nach dem WLAN-Wechsel am 23.11.) |
@@ -76,8 +77,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 
 Hier stehen Wünsche und kleine Mängel, die kein eigenes Update wert sind. Sie werden beim nächsten ohnehin anstehenden Update alle mit eingebaut und danach hier gelöscht.
 
-- **Fehlende Zwischenebenen im Objektbaum anlegen** (Nutzerwunsch 01.01.2027, Befund Admin 8.5.4 „Gesundheit“ → „Adapter-Diagnose“): Unter `evePlus.rooms.<Raum-ID>` gibt es Datenpunkte, aber kein Objekt für den Raum selbst (5 Räume). Beim Anlegen der Raum-Datenpunkte den Raum als `channel` mit Raumnamen mit anlegen, auch bei bestehenden Installationen; IDs und vorhandene Objekte unverändert lassen.
-- **Kanalnamen mit Roboternamen** (Nutzerwunsch 01.01.2027): `evePlus.status` und `x20Plus.status` heißen beide nur „Status“, dadurch sind die Akkus in der Batterieliste des Admin nicht zu unterscheiden. Anzeigenamen auf „EVE Plus Status“ und „X20+ Status“ ändern, auch bei bestehenden Installationen, aber nur, wenn dort noch der alte Standardname „Status“ steht (vom Nutzer vergebene Namen behalten). Nur `common.name`, die IDs bleiben.
+- Zurzeit keine offenen Wünsche.
 
 ## Verbindliche Projektregeln
 

@@ -37,6 +37,10 @@ declare class RoidmiAdapter extends Adapter {
      */
     private startXiaomiPolling;
     private applyRoomMapConfig;
+    /** Create the channel of a room; follow a changed room name unless the user renamed the channel. */
+    private ensureRoomChannel;
+    /** Rename a channel only while it still has the name given by the adapter. IDs never change. */
+    private renameChannel;
     /** Publish room profile values from the Xiaomi map archive. This is only called during explicit cloud map refresh. */
     private applyRoomProfiles;
     private onStateChange;

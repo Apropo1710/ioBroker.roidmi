@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.97",
+    "version": "0.1.98",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.98": {
+        "en": "Object tree: every EVE Plus room has its own channel with the room name; the status channels are called \"EVE Plus Status\" and \"X20+ Status\" so that the batteries can be told apart in admin (names changed by the user are kept)",
+        "de": "Objektbaum: Jeder Raum des EVE Plus hat einen eigenen Kanal mit dem Raumnamen; die Status-Kanäle heißen „EVE Plus Status“ und „X20+ Status“, damit die Akkus im Admin unterscheidbar sind (selbst vergebene Namen bleiben)"
+      },
       "0.1.97": {
         "en": "X20+: fault codes are logged with their meaning; reminders such as code 68 (mopping finished, clean the mop pads) are no longer called a fault",
         "de": "X20+: Fehlercodes stehen mit Bedeutung im Log; Hinweise wie Code 68 (Wischen beendet, Wischpads reinigen) heißen nicht mehr Fehler"
@@ -102,10 +106,6 @@
       "0.1.79": {
         "en": "Warn only when a robot is unreachable for 5 minutes or more; shorter outages are logged at debug level and still counted",
         "de": "Warnung erst, wenn ein Roboter 5 Minuten oder länger nicht erreichbar ist; kürzere Aussetzer stehen im Debug-Log und werden weiter gezählt"
-      },
-      "0.1.78": {
-        "en": "Token hint only while no request has succeeded since the adapter start; single lost replies no longer suggest a token change",
-        "de": "Token-Hinweis nur, solange seit dem Adapterstart keine Anfrage gelungen ist; einzelne verlorene Antworten deuten nicht mehr auf einen neuen Token hin"
       }
     },
     "adminUI": {
