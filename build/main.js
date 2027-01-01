@@ -5,6 +5,7 @@ const miio_client_1 = require("./lib/miio-client");
 const x20_clean_water_1 = require("./lib/x20-clean-water");
 const device_availability_1 = require("./lib/device-availability");
 const object_tree_migration_1 = require("./lib/object-tree-migration");
+const channel_names_1 = require("./lib/channel-names");
 const xiaomi_x20plus_profile_1 = require("./lib/xiaomi-x20plus-profile");
 const room_cleaning_1 = require("./lib/room-cleaning");
 const xiaomi_room_cleaning_1 = require("./lib/xiaomi-room-cleaning");
@@ -56,14 +57,14 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         const deviceChannels = [
             { id: "evePlus", name: "Roidmi EVE Plus" },
             { id: "evePlus.info", name: "Information" },
-            { id: "evePlus.status", name: "Status" },
+            { id: "evePlus.status", name: "EVE Plus Status" },
             { id: "evePlus.control", name: "Steuerung" },
             { id: "evePlus.map", name: "Karte" },
             { id: "evePlus.rooms", name: "Räume" },
             { id: "evePlus.timing", name: "Zeitpläne" },
             { id: "x20Plus", name: "Xiaomi X20+" },
             { id: "x20Plus.info", name: "Information" },
-            { id: "x20Plus.status", name: "Status" },
+            { id: "x20Plus.status", name: "X20+ Status" },
             { id: "x20Plus.control", name: "Steuerung" },
             { id: "x20Plus.rooms", name: "Xiaomi X20+ Räume" },
             { id: "x20Plus.timing", name: "Zeitpläne" }
@@ -72,6 +73,10 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
             await this.setObjectNotExistsAsync(channel.id, {
                 type: "channel", common: { name: channel.name }, native: {}
             });
+        }
+        // Up to 0.1.97 both status channels were just called "Status".
+        for (const channel of channel_names_1.RENAMED_CHANNELS) {
+            await this.renameChannel(channel.id, channel.oldName, channel.newName);
         }
         // Instance-level connection indicator shown by the admin: true when every
         // enabled robot is reachable.
@@ -1075,6 +1080,7 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         await this.setStateChangedAsync("evePlus.map.mapId", { val: config.mapId, ack: true });
         await this.setStateChangedAsync("evePlus.map.roomsJson", { val: JSON.stringify(config.rooms), ack: true });
         for (const room of config.rooms) {
+            await this.ensureRoomChannel(room, previous?.rooms.find((entry) => entry.id === room.id)?.name);
             await this.setObjectNotExistsAsync(`evePlus.rooms.${room.id}.name`, {
                 type: "state",
                 common: { name: "Room name", type: "string", role: "text", read: true, write: false },
@@ -1092,12 +1098,26 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
             const currentIds = new Set(config.rooms.map((room) => room.id));
             for (const room of previous.rooms) {
                 if (!currentIds.has(room.id)) {
-                    await this.delObjectAsync(`evePlus.rooms.${room.id}.name`);
-                    await this.delObjectAsync(`evePlus.rooms.${room.id}.clean`);
+                    await this.delObjectAsync(`evePlus.rooms.${room.id}`, { recursive: true });
                 }
             }
         }
         this.log.info(`Loaded room map ${config.mapId} with ${config.rooms.length} rooms`);
+    }
+    /** Create the channel of a room; follow a changed room name unless the user renamed the channel. */
+    async ensureRoomChannel(room, previousName) {
+        const id = `evePlus.rooms.${room.id}`;
+        await this.setObjectNotExistsAsync(id, {
+            type: "channel", common: { name: room.name }, native: { segmentId: room.id }
+        });
+        await this.renameChannel(id, previousName, room.name);
+    }
+    /** Rename a channel only while it still has the name given by the adapter. IDs never change. */
+    async renameChannel(id, oldName, newName) {
+        const current = await this.getObjectAsync(id);
+        if (current && (0, channel_names_1.shouldRenameChannel)(current.common?.name, oldName, newName)) {
+            await this.extendObjectAsync(id, { common: { name: newName } });
+        }
     }
     /** Publish room profile values from the Xiaomi map archive. This is only called during explicit cloud map refresh. */
     async applyRoomProfiles(rooms) {
@@ -1111,6 +1131,10 @@ class RoidmiAdapter extends adapter_core_1.Adapter {
         }));
         await this.setStateChangedAsync("evePlus.map.roomProfilesJson", { val: JSON.stringify(profiles, null, 2), ack: true });
         for (const room of profiles) {
+            await this.ensureRoomChannel(room);
+            await this.setObjectNotExistsAsync(`evePlus.rooms.${room.id}.profile`, {
+                type: "channel", common: { name: `Reinigungsprofil ${room.name}` }, native: {}
+            });
             if (room.fanLevel !== undefined) {
                 const id = `evePlus.rooms.${room.id}.profile.fanLevel`;
                 await this.setObjectNotExistsAsync(id, {
