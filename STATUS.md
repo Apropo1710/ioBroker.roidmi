@@ -72,6 +72,12 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 4. **Mögliche Erweiterungen**, nicht begonnen: Reinigungsverlauf; Umbenennung des Adapters (der Name passt seit dem X20+ nicht mehr ganz; ändert alle Datenpunkt-IDs, erfordert Neueinrichtung der Instanz und Anpassung von HomePilot), sinnvoll spätestens bei Aufnahme ins offizielle ioBroker-Repository. Zonenreinigung wird nicht benötigt.
 5. **Aufteilung von `src/main.ts`** (rund 2.100 Zeilen) pro Roboter, wenn größere Erweiterungen anstehen.
 
+## Sammelliste fürs nächste Update (wird gebündelt umgesetzt)
+
+Hier stehen Wünsche und kleine Mängel, die kein eigenes Update wert sind. Sie werden beim nächsten ohnehin anstehenden Update alle mit eingebaut und danach hier gelöscht.
+
+- **Fehlende Zwischenebenen im Objektbaum anlegen** (Nutzerwunsch 01.01.2027, Befund Admin 8.5.4 „Gesundheit“ → „Adapter-Diagnose“): Unter `evePlus.rooms.<Raum-ID>` gibt es Datenpunkte, aber kein Objekt für den Raum selbst (5 Räume). Beim Anlegen der Raum-Datenpunkte den Raum als `channel` mit Raumnamen mit anlegen, auch bei bestehenden Installationen; IDs und vorhandene Objekte unverändert lassen.
+
 ## Verbindliche Projektregeln
 
 - Zielgeräte sind Roidmi EVE Plus und Xiaomi X20+ – nicht mit anderen Modellen (z. B. Mova) verwechseln.
