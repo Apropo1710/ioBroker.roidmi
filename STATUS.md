@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 01.01.2027 · Adapterversion **0.1.98** · Branch **`main`**
+Stand: 02.01.2027 · Adapterversion **0.1.98** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -13,6 +13,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 - Installation in ioBroker: Admin → Adapter → „Aus eigener Quelle installieren“ → GitHub → `Apropo1710/ioBroker.roidmi` (Branch `main`).
 - HomePilot (Android-App) nutzt die Datenpunkte des Adapters für Status, Steuerung, Räume und Zeitpläne.
 - Automatisierte Prüfung: `npm run lint`, `npm test`, `npm run build` laufen in der CI bei jedem Push auf `main`.
+- Abhängigkeiten: Dependabot prüft monatlich npm und GitHub Actions (`.github/dependabot.yml`). Kleine npm-Updates (Patch, bei Entwicklungswerkzeugen auch Minor) übernimmt die CI nach grünen Tests automatisch; große Updates und GitHub Actions bleiben als Pull Request offen. Automatische Übernahme noch nicht an einem echten Update bestätigt.
 
 ## Funktionsstand übergreifend
 
