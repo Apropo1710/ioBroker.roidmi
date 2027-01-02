@@ -376,15 +376,11 @@
             "notReady": {
               "de": "Roboter bitte zuerst vollständig einrichten und speichern.",
               "en": "Please complete the robot's setup and save first."
-            },
-            "disabled": {
-              "de": "Bitte zuerst im Reiter „3. Optionen“ das Laden von Karte und Räumen einschalten und speichern.",
-              "en": "Please enable loading map and rooms on the tab “3. Options” and save first."
             }
           },
           "help": {
-            "de": "Nötig, wenn in der Xiaomi- bzw. Roidmi-App Räume geteilt, zusammengelegt oder umbenannt wurden oder Raumprofile geändert wurden.",
-            "en": "Needed after rooms were split, merged or renamed in the Xiaomi or Roidmi app, or room profiles were changed."
+            "de": "Der Adapter lädt die Räume einmal am Tag und nach jeder Anmeldung selbst. Der Knopf holt Änderungen aus der App sofort.",
+            "en": "The adapter loads the rooms once a day and after every sign-in by itself. The button fetches changes from the app immediately."
           },
           "sm": 12,
           "newLine": true,
@@ -508,15 +504,11 @@
             "notReady": {
               "de": "Roboter bitte zuerst vollständig einrichten und speichern.",
               "en": "Please complete the robot's setup and save first."
-            },
-            "disabled": {
-              "de": "Bitte zuerst im Reiter „3. Optionen“ das Laden von Karte und Räumen einschalten und speichern.",
-              "en": "Please enable loading map and rooms on the tab “3. Options” and save first."
             }
           },
           "help": {
-            "de": "Nötig, wenn in der Xiaomi- bzw. Roidmi-App Räume geteilt, zusammengelegt oder umbenannt wurden.",
-            "en": "Needed after rooms were split, merged or renamed in the Xiaomi or Roidmi app."
+            "de": "Der Adapter lädt die Räume einmal am Tag und nach jeder Anmeldung selbst. Der Knopf holt Änderungen aus der App sofort.",
+            "en": "The adapter loads the rooms once a day and after every sign-in by itself. The button fetches changes from the app immediately."
           },
           "sm": 12,
           "newLine": true,
@@ -619,23 +611,18 @@
         "_cloudOptHeader": {
           "type": "header",
           "text": {
-            "de": "Xiaomi-Cloud-Funktionen",
-            "en": "Xiaomi Cloud features"
+            "de": "Steuerung über die Xiaomi-Cloud",
+            "en": "Control via Xiaomi Cloud"
           },
           "size": 5,
           "sm": 12,
           "newLine": true
         },
-        "cloudEnabled": {
-          "type": "checkbox",
-          "label": {
-            "de": "Roidmi EVE Plus – Karte und Räume aus der Xiaomi-Cloud laden",
-            "en": "Roidmi EVE Plus – load map and rooms from Xiaomi Cloud"
-          },
-          "default": false,
-          "help": {
-            "de": "Nötig für den Knopf „Räume aus der Xiaomi-Cloud laden“ im Reiter „2. Roboter“ und für evePlus.control.refreshMap.",
-            "en": "Needed for the button “Load rooms from Xiaomi Cloud” on the tab “2. Robots” and for evePlus.control.refreshMap."
+        "_cloudControlInfo": {
+          "type": "staticText",
+          "text": {
+            "de": "Ausgeschaltet gehen die genannten Befehle direkt über das Heimnetz. Einschalten nur, wenn das nicht zuverlässig klappt; dann ist eine gültige Xiaomi-Anmeldung nötig. Alles andere ist von den Schaltern nicht betroffen.",
+            "en": "Switched off, the commands listed go directly through the home network. Switch on only if that is unreliable; a valid Xiaomi sign-in is then required. Nothing else is affected by these options."
           },
           "sm": 12,
           "newLine": true
@@ -648,8 +635,8 @@
           },
           "default": false,
           "help": {
-            "de": "Nur bei Problemen mit der lokalen Steuerung. Gilt auch für die Raumreinigung. Statusabfragen bleiben lokal.",
-            "en": "Only if local control has problems. Also applies to room cleaning. Status polling remains local."
+            "de": "Betrifft Start, Pause, Fortsetzen, Stopp, Rückkehr zur Station und Raumreinigung.",
+            "en": "Applies to start, pause, resume, stop, return to dock and room cleaning."
           },
           "sm": 12,
           "newLine": true
@@ -662,8 +649,8 @@
           },
           "default": true,
           "help": {
-            "de": "Betrifft Start, Pause, Rückkehr zur Station und Wartungs-Resets. Ausgeschaltet gehen sie lokal. Raumreinigung und Einstellungen laufen immer lokal, Räume und Zeitpläne immer über die Cloud.",
-            "en": "Applies to start, pause, return to dock and maintenance resets. Switched off, they are sent locally. Room cleaning and settings always run locally, rooms and schedules always via the cloud."
+            "de": "Betrifft Start, Pause, Rückkehr zur Station und Wartungs-Resets. Die Raumreinigung läuft immer lokal.",
+            "en": "Applies to start, pause, return to dock and maintenance resets. Room cleaning always runs locally."
           },
           "sm": 12,
           "newLine": true

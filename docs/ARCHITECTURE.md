@@ -15,7 +15,7 @@ src/lib/
   follow-up-poll.ts             einmalige Status-Polls 5 s / 15 s nach angenommenem Steuerbefehl
   device-availability.ts        Neustart-Erkennung, Einstufung von Ausfällen fürs Log, Verbindungsstatistik (24 h / 7 Tage), Instanzstatus
   xiaomi-cloud-map.ts           Xiaomi-Cloud-Anmeldung (inkl. 2FA), MIoT über Cloud, Kartenabruf
-  room-load-result.ts           Antwort der Knöpfe „Räume aus der Xiaomi-Cloud laden“
+  room-loading.ts               Laden der Räume: Fälligkeit (einmal am Tag), Meldungen der Einstellungsseite
 
   Roidmi EVE Plus
   roidmi-actions.ts             MIoT-Aktionen (Start, Pause, Fortsetzen, Station, Stopp)
@@ -52,7 +52,7 @@ src/lib/
 - Polls überlappen nicht. Bei einem Timeout gibt es genau einen zweiten Versuch; schlägt auch der fehl, verlängert sich das Intervall (exponentieller Backoff, höchstens 1 Minute bzw. das eingestellte Intervall, falls länger; `nextPollDelayMs`).
 - Meldung von Ausfällen (`OutageReporter`): Hat das Gerät während des Ausfalls neu gestartet, gibt es eine Info. Sonst wird erst gewarnt, wenn der Ausfall mindestens 5 Minuten dauert (`OUTAGE_WARN_AFTER_MS`), einmal pro Ausfall; die Wiederherstellung danach ist eine Info. Kürzere Ausfälle stehen nur im Debug-Log; die Zähler in `<roboter>.info` erfassen alle. Nach derselben Schwelle wird `<roboter>.info.connection` false (`isDisconnected`); bei kürzeren Ausfällen bleibt der letzte Stand, `info.connectionText` zeigt aber schon den Fehler. Hat der Roboter seit dem Adapterstart noch nie geantwortet, bleibt er getrennt.
 - Nur geänderte Werte werden geschrieben (`setStateChangedAsync`).
-- Karten und Zeitpläne gehören nicht ins Status-Polling. Zeitpläne werden manuell oder über einen eigenen, optionalen Timer pro Roboter abgerufen.
+- Karten und Zeitpläne gehören nicht ins Status-Polling. Karten werden einmal am Tag, nach jeder Cloud-Anmeldung und auf Knopfdruck geladen. Zeitpläne werden manuell oder über einen eigenen, optionalen Timer pro Roboter abgerufen.
 
 ## Schreibende Aktionen
 
