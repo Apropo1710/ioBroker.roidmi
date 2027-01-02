@@ -31,12 +31,14 @@ Die Instanzeinstellungen führen in drei Reitern durch die Einrichtung:
 
 **2. Roboter**
 - Je Roboter: aktivieren, **IP-Adresse** eintragen (siehe Geräteliste des Routers, am besten fest zuweisen) und **„Token und DID aus der Xiaomi-Cloud holen“** klicken. Der Adapter findet den Roboter über die IP-Adresse und trägt Token und DID ein. Danach speichern.
+- **„Räume aus der Xiaomi-Cloud laden“** je Roboter: nach der Einrichtung und nach Änderungen an Räumen in der App. Aus Skripten: `evePlus.control.refreshMap` bzw. `x20Plus.control.refreshRooms`.
 - **Abfrageintervall** in Sekunden (Standard 30, zulässig 5–3600).
 - Ohne gültige Daten startet der Adapter, der jeweilige Roboter bleibt aber getrennt; der Grund steht in `<roboter>.info.connectionText`.
 
 **3. Optionen**
 - Zeitpläne je Roboter automatisch abrufen (Intervall 5–1440 Minuten, Standard: aus, 60 Minuten). Der EVE Plus liest lokal (SIID 8 / PIID 6), der X20+ über die Xiaomi-Cloud.
-- EVE Plus: Karte und Räume aus der Xiaomi-Cloud laden (`evePlus.control.refreshMap`) und optional Steuerbefehle über die Cloud senden; Statusabfragen bleiben lokal.
+- EVE Plus: Laden von Karte und Räumen aus der Xiaomi-Cloud erlauben.
+- Steuerbefehle je Roboter über die Xiaomi-Cloud senden. EVE Plus (Standard: aus): alle Befehle einschließlich Raumreinigung. X20+ (Standard: ein): Start, Pause, Station und Wartungs-Resets; Raumreinigung und Einstellungen laufen immer lokal. Statusabfragen bleiben lokal.
 
 ### Token und DID
 

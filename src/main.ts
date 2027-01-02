@@ -4,7 +4,7 @@ import { CleanWaterEstimator, type CleanWaterObservation } from "./lib/x20-clean
 import { OutageReporter, ConnectionStats, isInstanceConnected, nextPollDelayMs, answersHandshakeOnly, tokenHint, HANDSHAKE_ONLY_MARK, type AvailabilityEvent } from "./lib/device-availability";
 import { mapLegacyStateId, LEGACY_EMPTY_FOLDERS } from "./lib/object-tree-migration";
 import { RENAMED_CHANNELS, shouldRenameChannel } from "./lib/channel-names";
-import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, describeXiaomiX20PlusFault, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
+import { XIAOMI_X20_PLUS_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_PROPERTIES, XIAOMI_X20_PLUS_OPTIONAL_SETTINGS, XIAOMI_X20_PLUS_LIFETIME_PROPERTIES, XIAOMI_X20_PLUS_STATION_PROPERTIES, XIAOMI_X20_PLUS_CONSUMABLE_POLL_INTERVAL_MS, describeXiaomiX20PlusFault, getXiaomiX20PlusStatusText, getX20PlusResetReadback, canStartStationSelfClean, XIAOMI_X20_PLUS_STATION_SELF_CLEAN, isXiaomiX20PlusLocalOnlyAction, getX20PlusButtonTransport, XIAOMI_X20_PLUS_BUTTON_POLL_WAIT_MS, decideStationSelfCleanRetry, XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS, XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS, XIAOMI_X20_PLUS_SELF_CLEAN_RETRY_DELAY_MS } from "./lib/xiaomi-x20plus-profile";
 import { parseRoomCleaningRequest } from "./lib/room-cleaning";
 import { parseXiaomiRoomCleanRequest, mergeXiaomiCleaningMode } from "./lib/xiaomi-room-cleaning";
 import { FollowUpPoll } from "./lib/follow-up-poll";
@@ -18,6 +18,7 @@ import { parseCleaningSchedules } from "./lib/cleaning-schedules";
 import { areRoidmiScheduleSnapshotsEqual, updateRoidmiCleaningSchedule, verifyRoidmiCleaningScheduleUpdate, RoidmiCleaningScheduleUpdate } from "./lib/roidmi-cleaning-schedules";
 import { parseXiaomiCleaningSchedules, setXiaomiCleaningScheduleEnabled, verifyXiaomiCleaningScheduleUpdate, updateXiaomiCleaningSchedule, verifyXiaomiCleaningScheduleDetailsUpdate, XiaomiCleaningScheduleUpdate } from "./lib/xiaomi-cleaning-schedules";
 import { XiaomiCloudMapClient, findCloudDevice, type CloudDeviceToken } from "./lib/xiaomi-cloud-map";
+import { toRoomLoadAnswer, type RoomLoadResult } from "./lib/room-load-result";
 import { RoidmiMapMetadata } from "./lib/roidmi-map";
 import { getVacuumStateText, getChargingStateText, getRoidmiErrorText } from "./lib/roidmi-status";
 
@@ -32,6 +33,7 @@ interface RoidmiAdapterConfig {
     xiaomiScheduleRefreshIntervalMinutes?: number;
     cloudEnabled?: boolean;
     cloudControlEnabled?: boolean;
+    xiaomiCloudControlEnabled?: boolean;
     cloudUsername?: string;
     cloudPassword?: string;
     cloudCountry?: string;
@@ -1378,52 +1380,7 @@ class RoidmiAdapter extends Adapter {
                 return;
             }
             if (command === "refreshRooms") {
-                if (state.val === true) {
-                    const config = this.config as RoidmiAdapterConfig;
-                    try {
-                        if (!this.cloudMapClient.hasSession()) {
-                            throw new Error("Xiaomi Cloud session is unavailable. Sign in through the existing EVE Plus cloud-map login first.");
-                        }
-                        if (!config.xiaomiDid) throw new Error("Xiaomi X20+ DID is missing from adapter configuration.");
-                        await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Refreshing saved X20+ map from Xiaomi Cloud…", ack: true });
-                        const rooms = await this.cloudMapClient.fetchXiaomiRooms(config.cloudCountry || "de", config.xiaomiDid, async () => {
-                            await this.persistCloudSession();
-                        });
-                        // Only Xiaomi Home rooms have a roomId. Exclude outdoor/window false-positive segments.
-                        const selectableRooms = filterXiaomiHomeRooms(rooms);
-                        const json = JSON.stringify(selectableRooms, null, 2);
-                        await this.setStateAsync("x20Plus.rooms.roomsJson", { val: json, ack: true });
-                        const oldSegments = await this.getObjectAsync("x20Plus.rooms.segments");
-                        if (oldSegments) await this.delObjectAsync("x20Plus.rooms.segments", { recursive: true });
-                        await this.setObjectNotExistsAsync("x20Plus.rooms.segments", { type: "channel", common: { name: "Selectable Xiaomi Home rooms" }, native: {} });
-                        for (const room of selectableRooms) {
-                            const channel = "x20Plus.rooms.segments." + room.segmentId;
-                            await this.setObjectNotExistsAsync(channel, { type: "channel", common: { name: room.name }, native: { segmentId: room.segmentId, roomId: room.roomId, source: "Xiaomi FDS map" } });
-                            await this.setObjectNotExistsAsync(channel + ".name", { type: "state", common: { name: "Room name", type: "string", role: "text", read: true, write: false }, native: {} });
-                            await this.setStateAsync(channel + ".name", { val: room.name, ack: true });
-                            await this.setObjectNotExistsAsync(channel + ".roomId", { type: "state", common: { name: "Xiaomi Home room ID", type: "string", role: "text", read: true, write: false }, native: {} });
-                            await this.setStateAsync(channel + ".roomId", { val: room.roomId!, ack: true });
-                        }
-                        await this.setStateAsync("x20Plus.rooms.lastUpdate", { val: new Date().toISOString(), ack: true });
-                        // The 6.1 history is a live frame stream; unlike the saved FDS map it also carries the last selected room IDs (sa).
-                        try {
-                            const live = await this.cloudMapClient.fetchXiaomiLiveRoomSelection(config.cloudCountry || "de", config.xiaomiDid, async () => {
-                                await this.persistCloudSession();
-                            });
-                            await this.setStateAsync("x20Plus.rooms.lastSelectedSegments", { val: JSON.stringify(live.segmentIds), ack: true });
-                            await this.setStateAsync("x20Plus.rooms.lastSelectedAt", { val: new Date(live.timestamp).toISOString(), ack: true });
-                        } catch (liveError) {
-                            const liveMessage = liveError instanceof Error ? liveError.message : String(liveError);
-                            this.log.warn("Could not read X20+ live map selection (6.1): " + liveMessage);
-                        }
-                        await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Map refreshed: " + selectableRooms.length + " named Xiaomi Home rooms (filtered " + (rooms.length - selectableRooms.length) + " unnamed/outdoor segments).", ack: true });
-                        this.log.info("Xiaomi X20+ saved room map refreshed from Xiaomi FDS: " + selectableRooms.length + " named rooms; filtered " + (rooms.length - selectableRooms.length) + " false-positive segments.");
-                    } catch (error) {
-                        const message = error instanceof Error ? error.message : "Unknown map refresh error";
-                        await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Map refresh failed: " + message, ack: true });
-                        this.log.warn("Xiaomi X20+ room map refresh failed: " + message);
-                    }
-                }
+                if (state.val === true) await this.refreshXiaomiRooms();
                 await this.setStateAsync("x20Plus.control.refreshRooms", { val: false, ack: true });
                 return;
             }
@@ -1609,7 +1566,7 @@ class RoidmiAdapter extends Adapter {
                                     aiid: action.aiid,
                                     in: actionInput[command] ?? []
                                 });
-                            } else if (this.cloudMapClient.hasSession()) {
+                            } else if (getX20PlusButtonTransport(config.xiaomiCloudControlEnabled, this.cloudMapClient.hasSession()) === "cloud") {
                                 actionResult = await this.cloudMapClient.callAction(config.cloudCountry || "de", {
                                     did: config.xiaomiDid!,
                                     siid: action.siid,
@@ -1622,15 +1579,15 @@ class RoidmiAdapter extends Adapter {
                                 });
                                 this.log.info(`Xiaomi X20+ ${command} command sent via Xiaomi Cloud MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             } else {
-                                actionResult = await this.xiaomiClient.call("miIO.miotspecv2", [{
-                                    method: "action",
-                                    params: {
-                                        did: config.xiaomiDid,
-                                        siid: action.siid,
-                                        aiid: action.aiid,
-                                        in: actionInput[command] ?? []
-                                    }
-                                }]);
+                                // Same envelope as the room cleaning, where a nested miIO.miotspecv2 call stayed unanswered.
+                                actionResult = await this.xiaomiClient.call("action", {
+                                    did: String(config.xiaomiDid),
+                                    siid: action.siid,
+                                    aiid: action.aiid,
+                                    in: actionInput[command] ?? []
+                                }, undefined, true);
+                                const responseError = getActionResponseError(actionResult);
+                                if (responseError) throw new Error(responseError);
                                 this.log.info(`Xiaomi X20+ ${command} command sent via local MIoT (${action.siid}/${action.aiid}); response: ${JSON.stringify(actionResult)}`);
                             }
                             if (command === "start" || command === "pause" || command === "returnToDock" || command === "stationSelfClean") this.xiaomiFollowUp?.schedule();
@@ -2018,6 +1975,10 @@ class RoidmiAdapter extends Adapter {
             await this.handleCloudFetchToken(obj);
             return;
         }
+        if (obj?.command === "cloudLoadRooms") {
+            await this.handleCloudLoadRooms(obj);
+            return;
+        }
         if (!obj || (obj.command !== "cloudStartLogin" && obj.command !== "cloudSubmitCode")) return;
         const payload = (obj.message && typeof obj.message === "object" ? obj.message : {}) as Record<string, unknown>;
         const credentials = {
@@ -2082,15 +2043,81 @@ class RoidmiAdapter extends Adapter {
         await this.setStateAsync("evePlus.map.cloudSession", { val: "", ack: true });
     }
 
-    private async refreshCloudMap(verificationCode?: string, supplied?: { username: string; password: string; country: string; token: string }): Promise<void> {
+    /** Loads the X20+ room list from the saved Xiaomi Cloud map (button state and settings page). */
+    private async refreshXiaomiRooms(): Promise<RoomLoadResult> {
+        const config = this.config as RoidmiAdapterConfig;
+        try {
+            if (!this.cloudMapClient.hasSession()) {
+                throw new Error("Xiaomi Cloud session is unavailable. Sign in first in the instance settings, tab 1 (Xiaomi account).");
+            }
+            if (!config.xiaomiDid) throw new Error("Xiaomi X20+ DID is missing from adapter configuration.");
+            await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Refreshing saved X20+ map from Xiaomi Cloud…", ack: true });
+            const rooms = await this.cloudMapClient.fetchXiaomiRooms(config.cloudCountry || "de", config.xiaomiDid, async () => {
+                await this.persistCloudSession();
+            });
+            // Only Xiaomi Home rooms have a roomId. Exclude outdoor/window false-positive segments.
+            const selectableRooms = filterXiaomiHomeRooms(rooms);
+            const json = JSON.stringify(selectableRooms, null, 2);
+            await this.setStateAsync("x20Plus.rooms.roomsJson", { val: json, ack: true });
+            const oldSegments = await this.getObjectAsync("x20Plus.rooms.segments");
+            if (oldSegments) await this.delObjectAsync("x20Plus.rooms.segments", { recursive: true });
+            await this.setObjectNotExistsAsync("x20Plus.rooms.segments", { type: "channel", common: { name: "Selectable Xiaomi Home rooms" }, native: {} });
+            for (const room of selectableRooms) {
+                const channel = "x20Plus.rooms.segments." + room.segmentId;
+                await this.setObjectNotExistsAsync(channel, { type: "channel", common: { name: room.name }, native: { segmentId: room.segmentId, roomId: room.roomId, source: "Xiaomi FDS map" } });
+                await this.setObjectNotExistsAsync(channel + ".name", { type: "state", common: { name: "Room name", type: "string", role: "text", read: true, write: false }, native: {} });
+                await this.setStateAsync(channel + ".name", { val: room.name, ack: true });
+                await this.setObjectNotExistsAsync(channel + ".roomId", { type: "state", common: { name: "Xiaomi Home room ID", type: "string", role: "text", read: true, write: false }, native: {} });
+                await this.setStateAsync(channel + ".roomId", { val: room.roomId!, ack: true });
+            }
+            await this.setStateAsync("x20Plus.rooms.lastUpdate", { val: new Date().toISOString(), ack: true });
+            // The 6.1 history is a live frame stream; unlike the saved FDS map it also carries the last selected room IDs (sa).
+            try {
+                const live = await this.cloudMapClient.fetchXiaomiLiveRoomSelection(config.cloudCountry || "de", config.xiaomiDid, async () => {
+                    await this.persistCloudSession();
+                });
+                await this.setStateAsync("x20Plus.rooms.lastSelectedSegments", { val: JSON.stringify(live.segmentIds), ack: true });
+                await this.setStateAsync("x20Plus.rooms.lastSelectedAt", { val: new Date(live.timestamp).toISOString(), ack: true });
+            } catch (liveError) {
+                const liveMessage = liveError instanceof Error ? liveError.message : String(liveError);
+                this.log.warn("Could not read X20+ live map selection (6.1): " + liveMessage);
+            }
+            await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Map refreshed: " + selectableRooms.length + " named Xiaomi Home rooms (filtered " + (rooms.length - selectableRooms.length) + " unnamed/outdoor segments).", ack: true });
+            this.log.info("Xiaomi X20+ saved room map refreshed from Xiaomi FDS: " + selectableRooms.length + " named rooms; filtered " + (rooms.length - selectableRooms.length) + " false-positive segments.");
+            return { rooms: selectableRooms.map((room) => room.name) };
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "Unknown map refresh error";
+            await this.setStateAsync("x20Plus.rooms.mapStatus", { val: "Map refresh failed: " + message, ack: true });
+            this.log.warn("Xiaomi X20+ room map refresh failed: " + message);
+            return { error: message };
+        }
+    }
+
+    /** Settings page button "load rooms from Xiaomi Cloud"; result and error are text keys in jsonConfig. */
+    private async handleCloudLoadRooms(obj: ioBroker.Message): Promise<void> {
+        const payload = (obj.message && typeof obj.message === "object" ? obj.message : {}) as Record<string, unknown>;
+        const config = this.config as RoidmiAdapterConfig;
+        const isX20 = payload.robot === "x20Plus";
+        // The button works with the saved configuration; objects of a robot exist only once it runs.
+        const ready = isX20 ? isXiaomiEnabled(config) && Boolean(config.xiaomiDid) : isRoidmiEnabled(config) && Boolean(this.client);
+        const answer = !ready ? { error: "notReady" }
+            : !this.cloudMapClient.hasSession() ? { error: "notSignedIn" }
+            : !isX20 && !config.cloudEnabled ? { error: "disabled" }
+            : toRoomLoadAnswer(isX20 ? await this.refreshXiaomiRooms() : await this.refreshCloudMap());
+        this.sendTo(obj.from, obj.command, answer, obj.callback);
+    }
+
+    private async refreshCloudMap(verificationCode?: string, supplied?: { username: string; password: string; country: string; token: string }): Promise<RoomLoadResult> {
         const config = { ...(this.config as RoidmiAdapterConfig), ...(supplied ?? {}) };
         if (!config.cloudEnabled) {
-            await this.setStateAsync("evePlus.map.cloudStatus", { val: "Optional Xiaomi Cloud access is disabled in adapter settings.", ack: true });
-            return;
+            const error = "Optional Xiaomi Cloud access is disabled in adapter settings.";
+            await this.setStateAsync("evePlus.map.cloudStatus", { val: error, ack: true });
+            return { error };
         }
         if (!config.cloudUsername || !config.cloudPassword || !config.token || !this.client || this.commandRunning) {
-            await this.setStateAsync("evePlus.map.cloudStatus", { val: "Cloud credentials, local robot token or an idle adapter are missing.", ack: true });
-            return;
+            const error = "Cloud credentials, local robot token or an idle adapter are missing.";
+            await this.setStateAsync("evePlus.map.cloudStatus", { val: error, ack: true });
+            return { error };
         }
 
         this.commandRunning = true;
@@ -2149,6 +2176,7 @@ class RoidmiAdapter extends Adapter {
             }
             await this.setStateChangedAsync("evePlus.map.cloudLastUpdate", { val: new Date().toISOString(), ack: true });
             this.log.info(`Xiaomi Cloud map read succeeded: ${rooms.length} rooms`);
+            return { rooms: rooms.map((room) => room.name) };
         } catch (error) {
             const message = error instanceof Error ? error.message : "Unknown Xiaomi Cloud map error";
             if (message.startsWith("XIAOMI_2FA_CODE:")) {
@@ -2159,9 +2187,11 @@ class RoidmiAdapter extends Adapter {
                     val: "Two-factor authentication required. Open map.cloudAuthUrl from a device on the same internet connection, complete verification, then press refreshMap again.",
                     ack: true
                 });
-            } else {                await this.setStateAsync("evePlus.map.cloudStatus", { val: message, ack: true });
+            } else {
+                await this.setStateAsync("evePlus.map.cloudStatus", { val: message, ack: true });
                 this.log.warn("Xiaomi Cloud map retrieval failed: " + message);
             }
+            return { error: message.replace(/^XIAOMI_2FA(_CODE)?:/, "") };
         } finally {
             try { await this.persistCloudSession(); }
             catch { this.log.warn("Xiaomi Cloud session could not be stored securely"); }

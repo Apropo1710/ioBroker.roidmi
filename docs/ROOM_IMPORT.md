@@ -6,7 +6,7 @@ Beide Roboter beziehen ihre Raumliste aus der gespeicherten Karte im Xiaomi-Kont
 
 ### Räume laden
 
-`roidmi.0.evePlus.control.refreshMap` auf `true` setzen. Der Adapter lädt das Kartenarchiv aus der Cloud und legt an:
+In den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.evePlus.control.refreshMap` auf `true` setzen. Der Adapter lädt das Kartenarchiv aus der Cloud und legt an:
 
 - `evePlus.map.roomsJson` – Raumliste
 - `evePlus.map.mapId` – Karten-ID für die Raumreinigung
@@ -43,7 +43,7 @@ Beides ist eine einzelne MIoT-Aktion (SIID 14 / AIID 1). Der Roboter verwendet d
 
 ### Räume laden
 
-`roidmi.0.x20Plus.control.refreshRooms` auf `true` setzen. Ergebnis:
+In den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.x20Plus.control.refreshRooms` auf `true` setzen. Ergebnis:
 
 - `x20Plus.rooms.roomsJson` – Raumliste mit Segment-IDs und Namen
 - `x20Plus.rooms.mapStatus`, `x20Plus.rooms.lastUpdate`

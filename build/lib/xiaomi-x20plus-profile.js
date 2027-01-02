@@ -4,6 +4,7 @@ exports.XIAOMI_X20_PLUS_DOCKED_STATUSES = exports.XIAOMI_X20_PLUS_BUTTON_POLL_WA
 exports.getX20PlusResetReadback = getX20PlusResetReadback;
 exports.describeXiaomiX20PlusFault = describeXiaomiX20PlusFault;
 exports.isXiaomiX20PlusLocalOnlyAction = isXiaomiX20PlusLocalOnlyAction;
+exports.getX20PlusButtonTransport = getX20PlusButtonTransport;
 exports.decideStationSelfCleanRetry = decideStationSelfCleanRetry;
 exports.canStartStationSelfClean = canStartStationSelfClean;
 exports.getXiaomiX20PlusStatusText = getXiaomiX20PlusStatusText;
@@ -234,6 +235,13 @@ exports.XIAOMI_X20_PLUS_STATION_SELF_CLEAN = { siid: 4, aiid: 4, in: [{ piid: 10
 const XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS = ["stationSelfClean"];
 function isXiaomiX20PlusLocalOnlyAction(command) {
     return XIAOMI_X20_PLUS_LOCAL_ONLY_ACTIONS.includes(command);
+}
+/**
+ * Transport of start, pause, dock and maintenance resets. The setting is missing in installations
+ * older than 0.1.100, which used the cloud whenever a sign-in was stored; that stays the default.
+ */
+function getX20PlusButtonTransport(cloudControlEnabled, hasSession) {
+    return cloudControlEnabled !== false && hasSession ? "cloud" : "local";
 }
 /** Station self-cleaning: send attempts in total, status reads before each retry and the pause before each read. */
 exports.XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = 3;
