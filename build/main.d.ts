@@ -16,6 +16,9 @@ declare class RoidmiAdapter extends Adapter {
     private stopping;
     private lastPollError;
     private commandRunning;
+    private roomLoadTimer?;
+    private readonly roomLoadAttempts;
+    private readonly roomLoadsRunning;
     private cloudLoginRunning;
     private client?;
     private readonly cloudMapClient;
@@ -41,7 +44,7 @@ declare class RoidmiAdapter extends Adapter {
     private ensureRoomChannel;
     /** Rename a channel only while it still has the name given by the adapter. IDs never change. */
     private renameChannel;
-    /** Publish room profile values from the Xiaomi map archive. This is only called during explicit cloud map refresh. */
+    /** Publish room profile values from the Xiaomi map archive. Called with every cloud map refresh. */
     private applyRoomProfiles;
     private onStateChange;
     /**
@@ -58,8 +61,16 @@ declare class RoidmiAdapter extends Adapter {
     private onMessage;
     private persistCloudSession;
     private clearPersistedCloudSession;
-    /** Loads the X20+ room list from the saved Xiaomi Cloud map (button state and settings page). */
+    /** Loads the X20+ room list from the saved Xiaomi Cloud map; the last room selection only on request. */
     private refreshXiaomiRooms;
+    /** Rooms are loaded with the saved configuration; the objects of a robot exist only once it is set up. */
+    private canLoadRooms;
+    /**
+     * Loads the rooms of each robot once a day. The time of the last load is kept in a state, so a
+     * restart does not repeat it; after a failure the next attempt follows a day later.
+     */
+    private scheduleRoomAutoLoad;
+    private loadDueRooms;
     /** Settings page button "load rooms from Xiaomi Cloud"; result and error are text keys in jsonConfig. */
     private handleCloudLoadRooms;
     private refreshCloudMap;

@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 02.01.2027 · Adapterversion **0.1.100** · Branch **`main`**
+Stand: 02.01.2027 · Adapterversion **0.1.101** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -25,7 +25,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Token nach WLAN-Wechsel aus der Xiaomi-Cloud übernehmen: Knopf in den Instanzeinstellungen (0.1.74) oder `<roboter>.control.refreshToken` (0.1.73) | bestätigt (beide Roboter nach dem WLAN-Wechsel am 23.11.) |
 | Ersteinrichtung ohne Token: Cloud-Anmeldung ohne Roboter-Token, Token-Knopf findet den Roboter ohne DID über die IP und ergänzt die DID (0.1.75); Einstellungsseite in der Reihenfolge der Einrichtung: 1. Xiaomi-Konto, 2. Roboter, 3. Optionen (0.1.76) | implementiert, Test einer Ersteinrichtung ausstehend |
 | Abgelaufene Xiaomi-Cloud-Anmeldung: automatische Erneuerung mit dem gespeicherten passToken; scheitert sie, nennt das Log Schritt und Grund und bittet um neue Anmeldung (0.1.99) | Meldung implementiert, am Gerät nicht beobachtet; Erneuerung am 02.01.2027 gescheitert, siehe offene Punkte |
-| Knopf „Räume aus der Xiaomi-Cloud laden“ je Roboter in den Instanzeinstellungen (0.1.100) | implementiert, in ioBroker noch nicht bestätigt |
+| Räume aus der Xiaomi-Cloud laden: automatisch einmal am Tag und nach jeder Cloud-Anmeldung (0.1.101), sofort per Knopf je Roboter in den Instanzeinstellungen (0.1.100). Nach einem Fehler folgt der nächste Versuch einen Tag später | implementiert, in ioBroker noch nicht bestätigt |
 | Verbindungsstatistik je Roboter über gleitende Fenster (24 h / 7 Tage): `info.timeouts…`, `failedPolls…`, `restarts…`, `lastRestart` (0.1.72) | bestätigt; ein Ausfall durch Neustart zählt auch bei `failedPolls` und `timeouts` mit |
 
 ## Funktionsstand Roidmi EVE Plus
@@ -37,7 +37,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | Fortsetzen (`resume`) | implementiert, nicht separat bestätigt |
 | Statusabfrage einmalig 5 s und 15 s nach angenommenem Steuerbefehl (Start, Pause, Station, Stop, Raumreinigung; 0.1.84) | implementiert, nicht am Gerät bestätigt |
 | Raumreinigung (einzeln/mehrere Räume, SIID 14 / AIID 1) | bestätigt |
-| Karte und Räume über Xiaomi Cloud (manuell über `control.refreshMap`) | bestätigt |
+| Karte und Räume über Xiaomi Cloud (`control.refreshMap`) | bestätigt |
 | Raumprofile (Saugstärke/Wasser pro Raum) aus den Kartendaten lesen | bestätigt – geändert werden sie bewusst nur in der Xiaomi-App |
 | Zeitpläne lesen (SIID 8 / PIID 6) | bestätigt |
 | Bestehende Zeitpläne bearbeiten (`control.updateSchedule`, mit Readback) | bestätigt |

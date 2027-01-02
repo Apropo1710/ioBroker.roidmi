@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.100",
+    "version": "0.1.101",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.101": {
+        "en": "Rooms of both robots are loaded from the Xiaomi Cloud once a day and after every sign-in; the option \"load map and rooms\" is gone. Commands to the EVE Plus are no longer ignored while its map is loading; room objects of the X20+ are kept when rooms are reloaded",
+        "de": "Räume beider Roboter werden einmal am Tag und nach jeder Anmeldung aus der Xiaomi-Cloud geladen; die Option „Karte und Räume laden“ entfällt. Befehle an den EVE Plus werden während des Kartenabrufs nicht mehr ignoriert; die Raum-Objekte des X20+ bleiben beim Neuladen erhalten"
+      },
       "0.1.100": {
         "en": "X20+: new option to send start, pause, dock and maintenance resets locally instead of via the Xiaomi Cloud (default unchanged: cloud); settings page: button to load the rooms from the Xiaomi Cloud for each robot",
         "de": "X20+: neue Option, um Start, Pause, Station und Wartungs-Resets lokal statt über die Xiaomi-Cloud zu senden (Standard unverändert: Cloud); Einstellungsseite: je Roboter ein Knopf zum Laden der Räume aus der Xiaomi-Cloud"
@@ -102,10 +106,6 @@
       "0.1.82": {
         "en": "Requires Node.js 22 or newer; tested with Node.js 22 and 24",
         "de": "Benötigt Node.js 22 oder neuer; getestet mit Node.js 22 und 24"
-      },
-      "0.1.81": {
-        "en": "X20+: button x20Plus.water.refilled resets the clean water estimate after refilling (also usable by voice command)",
-        "de": "X20+: Knopf x20Plus.water.refilled setzt die Frischwasser-Schätzung nach dem Nachfüllen zurück (auch per Sprachbefehl nutzbar)"
       }
     },
     "adminUI": {
@@ -134,7 +134,6 @@
     "did": "",
     "token": "",
     "pollIntervalSeconds": 30,
-    "cloudEnabled": false,
     "cloudUsername": "",
     "cloudPassword": "",
     "cloudCountry": "de",

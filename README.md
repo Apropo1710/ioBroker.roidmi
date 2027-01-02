@@ -31,13 +31,12 @@ Die Instanzeinstellungen führen in drei Reitern durch die Einrichtung:
 
 **2. Roboter**
 - Je Roboter: aktivieren, **IP-Adresse** eintragen (siehe Geräteliste des Routers, am besten fest zuweisen) und **„Token und DID aus der Xiaomi-Cloud holen“** klicken. Der Adapter findet den Roboter über die IP-Adresse und trägt Token und DID ein. Danach speichern.
-- **„Räume aus der Xiaomi-Cloud laden“** je Roboter: nach der Einrichtung und nach Änderungen an Räumen in der App. Aus Skripten: `evePlus.control.refreshMap` bzw. `x20Plus.control.refreshRooms`.
+- **„Räume aus der Xiaomi-Cloud laden“** je Roboter: holt Änderungen aus der App sofort. Von selbst lädt der Adapter die Räume einmal am Tag und nach jeder Anmeldung. Aus Skripten: `evePlus.control.refreshMap` bzw. `x20Plus.control.refreshRooms`.
 - **Abfrageintervall** in Sekunden (Standard 30, zulässig 5–3600).
 - Ohne gültige Daten startet der Adapter, der jeweilige Roboter bleibt aber getrennt; der Grund steht in `<roboter>.info.connectionText`.
 
 **3. Optionen**
 - Zeitpläne je Roboter automatisch abrufen (Intervall 5–1440 Minuten, Standard: aus, 60 Minuten). Der EVE Plus liest lokal (SIID 8 / PIID 6), der X20+ über die Xiaomi-Cloud.
-- EVE Plus: Laden von Karte und Räumen aus der Xiaomi-Cloud erlauben.
 - Steuerbefehle je Roboter über die Xiaomi-Cloud senden. EVE Plus (Standard: aus): alle Befehle einschließlich Raumreinigung. X20+ (Standard: ein): Start, Pause, Station und Wartungs-Resets; Raumreinigung und Einstellungen laufen immer lokal. Statusabfragen bleiben lokal.
 
 ### Token und DID
@@ -95,8 +94,8 @@ roidmi.0
 
 ## Raumreinigung
 
-- **EVE Plus:** Räume über `evePlus.control.refreshMap` aus der Cloud laden; danach je Raum `evePlus.rooms.<id>.clean` oder mehrere Räume über `evePlus.control.cleanRooms` mit `{"mapId":123456,"roomIds":[1,3]}`.
-- **X20+:** Räume über `x20Plus.control.refreshRooms` laden; Reinigung über `x20Plus.control.cleanRooms` mit z. B. `{"rooms":[{"segmentId":1},{"segmentId":4}]}`. Die Reinigungsart aus `x20Plus.control.cleaningMode` wird vor dem Start gesetzt und geprüft.
+- **EVE Plus:** Je Raum `evePlus.rooms.<id>.clean` oder mehrere Räume über `evePlus.control.cleanRooms` mit `{"mapId":123456,"roomIds":[1,3]}`.
+- **X20+:** Reinigung über `x20Plus.control.cleanRooms` mit z. B. `{"rooms":[{"segmentId":1},{"segmentId":4}]}`. Die Reinigungsart aus `x20Plus.control.cleaningMode` wird vor dem Start gesetzt und geprüft.
 - **X20+, Selbstreinigung der Station:** `x20Plus.control.stationSelfClean` drücken, solange der Roboter in der Station steht. Er verlässt die Station, die Station füllt die Waschschale; Schale und Pad-Reiniger säubern, nach etwa 3 Minuten pumpt die Station ab, dann den Roboter zurückstellen. Antwortet der Roboter nicht und steht noch in der Station, versucht es der Adapter bis zu zweimal erneut. Während der Selbstreinigung meldet der Roboter Status 30; den Zeitpunkt jeder erkannten Selbstreinigung speichert der Adapter in `x20Plus.status.lastStationSelfClean`.
 
 Details: [docs/ROOM_IMPORT.md](docs/ROOM_IMPORT.md).

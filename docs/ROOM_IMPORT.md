@@ -1,12 +1,12 @@
 # Räume laden und reinigen
 
-Beide Roboter beziehen ihre Raumliste aus der gespeicherten Karte im Xiaomi-Konto. Dafür muss die Xiaomi-Cloud-Anmeldung in den Instanzeinstellungen einmal erfolgreich durchgeführt sein. Karten werden nur auf ausdrückliche Anforderung geladen, nie im normalen Polling.
+Beide Roboter beziehen ihre Raumliste aus der gespeicherten Karte im Xiaomi-Konto. Dafür muss die Xiaomi-Cloud-Anmeldung in den Instanzeinstellungen einmal erfolgreich durchgeführt sein. Der Adapter lädt die Karten einmal am Tag, nach jeder Cloud-Anmeldung und auf Anforderung, nie im normalen Polling. Schlägt das Laden fehl, bleiben die bisherigen Räume erhalten.
 
 ## Roidmi EVE Plus
 
 ### Räume laden
 
-In den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.evePlus.control.refreshMap` auf `true` setzen. Der Adapter lädt das Kartenarchiv aus der Cloud und legt an:
+Für Änderungen, die sofort gelten sollen: in den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.evePlus.control.refreshMap` auf `true` setzen. Der Adapter lädt das Kartenarchiv aus der Cloud und legt an:
 
 - `evePlus.map.roomsJson` – Raumliste
 - `evePlus.map.mapId` – Karten-ID für die Raumreinigung
@@ -43,7 +43,7 @@ Beides ist eine einzelne MIoT-Aktion (SIID 14 / AIID 1). Der Roboter verwendet d
 
 ### Räume laden
 
-In den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.x20Plus.control.refreshRooms` auf `true` setzen. Ergebnis:
+Für Änderungen, die sofort gelten sollen: in den Instanzeinstellungen im Reiter „2. Roboter“ **„Räume aus der Xiaomi-Cloud laden“** klicken oder `roidmi.0.x20Plus.control.refreshRooms` auf `true` setzen. Ergebnis:
 
 - `x20Plus.rooms.roomsJson` – Raumliste mit Segment-IDs und Namen
 - `x20Plus.rooms.mapStatus`, `x20Plus.rooms.lastUpdate`
