@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.buildVacuumAction = buildVacuumAction;
 exports.getActionResponseError = getActionResponseError;
 exports.getActionFailureStatus = getActionFailureStatus;
+const xiaomi_cloud_map_1 = require("./xiaomi-cloud-map");
 /** Start whole-map cleaning; pause/resume are custom actions; dock uses Battery. */
 function buildVacuumAction(command) {
     switch (command) {
@@ -26,6 +27,9 @@ function getActionResponseError(response) {
 /** Classifies command failures without retrying potentially delivered actions. */
 function getActionFailureStatus(error, transport) {
     const message = error instanceof Error ? error.message : "Unknown command error";
+    // The renewal follows a refused request, so even a timeout in it means the command was not sent.
+    if (message.startsWith(xiaomi_cloud_map_1.CLOUD_RENEWAL_FAILED))
+        return { status: "Failed: " + message, uncertain: false };
     const normalized = message.toLowerCase();
     const timedOut = normalized.includes("timeout") || normalized.includes("timed out") || normalized.includes("etimedout");
     if (timedOut) {

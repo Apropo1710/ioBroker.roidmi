@@ -324,3 +324,66 @@ test('expired Xiaomi serviceToken renews with passToken without password login o
   assert.equal(calls.filter(c => c.url.includes('/pass/serviceLogin?sid=xiaomiio')).length, 1);
   assert.ok(client.exportSession().includes('fresh-service-token'));
 });
+
+/** Session whose API calls are refused with 401; `renew` answers the renewal requests. */
+function expiredSession(t, renew) {
+  const calls = [];
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const u = String(url);
+    calls.push(u.split('?')[0]);
+    if (u.startsWith('https://de.api.io.mi.com/app/')) return response('unauthorized', 401);
+    return renew(u);
+  };
+  t.after(() => { global.fetch = originalFetch; });
+  const client = new XiaomiCloudMapClient();
+  client.restoreSession(JSON.stringify({
+    cookies: [['userId', '123'], ['serviceToken', 'old-service-token']],
+    ssecurity: 'c2VjdXJpdHk=', userId: '123', serviceToken: 'old-service-token', cUserId: '456', passToken: 'pass'
+  }));
+  return { client, calls, apiCalls: () => calls.filter(c => c.includes('api.io.mi.com')).length };
+}
+const startAction = { did: '1', siid: 14, aiid: 1 };
+
+test('rejected passToken asks for a new sign-in and does not reuse the expired serviceToken', async (t) => {
+  let saved = 0;
+  const { client, calls, apiCalls } = expiredSession(t, () => response(
+    '&&&START&&&{"code":70016,"location":"https://account.xiaomi.com/fe/service/login?sid=xiaomiio"}'));
+  const before = client.exportSession();
+  await assert.rejects(() => client.callAction('de', startAction, async () => { saved++; }),
+    /could not be renewed \(account check: passToken rejected, code 70016\)\. Please sign in again/);
+  assert.equal(apiCalls(), 1, 'the command must not be repeated with the expired token');
+  assert.equal(calls.some(c => c.includes('/fe/service/login')), false);
+  assert.equal(saved, 0, 'a failed renewal must not be stored');
+  assert.equal(client.exportSession(), before);
+});
+
+test('failed service token request names the step; no token counts as failure', async (t) => {
+  let sts = () => response('', 401);
+  const { client, apiCalls } = expiredSession(t, (u) => u.includes('/pass/serviceLogin')
+    ? response('&&&START&&&{"code":0,"location":"https://sts.example/renew","ssecurity":"bmV3"}') : sts());
+  const before = client.exportSession();
+  await assert.rejects(() => client.callAction('de', startAction), /service token request: .*HTTP 401\)\)\. Please sign in again/);
+  assert.equal(client.exportSession(), before, 'a failed renewal must not leave a mixed session');
+  sts = () => response('ok');
+  await assert.rejects(() => client.callAction('de', startAction), /service token request: .*missing serviceToken/);
+  assert.equal(apiCalls(), 2);
+});
+
+test('temporary renewal failure does not ask for a new sign-in', async (t) => {
+  const { client } = expiredSession(t, () => response('', 503));
+  await assert.rejects(() => client.callAction('de', startAction), (error) => {
+    assert.match(error.message, /HTTP 503.*try again later/);
+    assert.doesNotMatch(error.message, /sign in again/);
+    return true;
+  });
+});
+
+test('refusal after a successful renewal is reported as such, simultaneous requests share one renewal', async (t) => {
+  const { client, calls } = expiredSession(t, (u) => u.includes('/pass/serviceLogin')
+    ? response('&&&START&&&{"code":0,"location":"https://sts.example/renew"}')
+    : response('ok', 200, { 'set-cookie': 'serviceToken=fresh; Path=/' }));
+  const results = await Promise.allSettled([client.callAction('de', startAction), client.callAction('de', startAction)]);
+  for (const result of results) assert.match(result.reason.message, /right after renewing the sign-in \(HTTP 401\)/);
+  assert.equal(calls.filter(c => c.includes('/pass/serviceLogin')).length, 1);
+});

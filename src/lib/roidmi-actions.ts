@@ -1,3 +1,5 @@
+import { CLOUD_RENEWAL_FAILED } from "./xiaomi-cloud-map";
+
 /** Verified Roidmi V60 MIoT action mappings. */
 export interface VacuumAction {
     siid: number;
@@ -28,6 +30,8 @@ export function getActionResponseError(response: unknown): string | null {
 /** Classifies command failures without retrying potentially delivered actions. */
 export function getActionFailureStatus(error: unknown, transport: "local" | "cloud"): { status: string; uncertain: boolean } {
     const message = error instanceof Error ? error.message : "Unknown command error";
+    // The renewal follows a refused request, so even a timeout in it means the command was not sent.
+    if (message.startsWith(CLOUD_RENEWAL_FAILED)) return { status: "Failed: " + message, uncertain: false };
     const normalized = message.toLowerCase();
     const timedOut = normalized.includes("timeout") || normalized.includes("timed out") || normalized.includes("etimedout");
     if (timedOut) {

@@ -19,6 +19,7 @@ class CookieStore {
     }
     public header(): string { return [...this.values].map(([k, v]) => `${k}=${v}`).join("; "); }
     public get(name: string): string | undefined { return this.values.get(name); }
+    public delete(name: string): void { this.values.delete(name); }
     public export(): Array<[string, string]> { return [...this.values.entries()]; }
     public restore(values: Array<[string, string]>): void {
         this.values.clear();
@@ -45,7 +46,12 @@ function encSignature(url:string,method:string,signed:string,params:Record<strin
     const path=new URL(url).pathname.replace("/app/","/");
     return createHash("sha1").update([method.toUpperCase(),path,...Object.entries(params).map(([k,v])=>`${k}=${v}`),signed].join("&")).digest("base64");
 }
+/** Every failed renewal starts with this text; such a command never reached the robot. */
+export const CLOUD_RENEWAL_FAILED = "Xiaomi Cloud sign-in has expired and could not be renewed";
+const SIGN_IN_AGAIN = "Please sign in again in the instance settings, tab 1 (Xiaomi account).";
+
 export class XiaomiCloudMapClient {
+    private renewal?: Promise<void>;
     private readonly cookies=new CookieStore();
     private ssecurity="";
     private userId="";
@@ -383,28 +389,50 @@ export class XiaomiCloudMapClient {
      * Xiaomi serviceToken is not permanent. Renew it using the long-lived
      * account passToken before falling back to a password/2FA login.
      * This is the same flow used by current Xiaomi cloud integrations.
+     * Both robots share the session, so simultaneous requests share one renewal.
      */
     private async renewSessionWithPassToken(onSessionChanged?: () => Promise<void>): Promise<void> {
-        if (!this.userId || !this.passToken) {
-            throw new Error("Xiaomi Cloud session expired and no passToken is available; sign in again.");
-        }
-        const response = await this.request(
-            "https://account.xiaomi.com/pass/serviceLogin?sid=xiaomiio&_json=true",
-            {
-                headers: {
-                    Cookie: `userId=${encodeURIComponent(this.userId)}; passToken=${encodeURIComponent(this.passToken)}`
-                }
-            }
-        );
-        const auth = this.json(await response.text());
-        if (typeof auth.location !== "string" || !auth.location) {
-            throw new Error("Xiaomi passToken renewal was rejected; interactive sign-in may be required.");
-        }
-        if (typeof auth.ssecurity === "string") this.ssecurity = auth.ssecurity;
-        if (typeof auth.userId === "string" || typeof auth.userId === "number") this.userId = String(auth.userId);
-        if (typeof auth.passToken === "string" && auth.passToken) this.passToken = auth.passToken;
-        await this.finishLogin(auth.location);
+        this.renewal ??= this.runSessionRenewal().finally(() => { this.renewal = undefined; });
+        await this.renewal;
         if (onSessionChanged) await onSessionChanged();
+    }
+
+    private async runSessionRenewal(): Promise<void> {
+        if (!this.userId || !this.passToken) {
+            throw new Error(`${CLOUD_RENEWAL_FAILED} (no passToken stored). ${SIGN_IN_AGAIN}`);
+        }
+        const previous = this.exportSession();
+        let step = "account check", renewedPassToken = "";
+        try {
+            // Without this, a renewal that yields no new token would silently keep the expired one.
+            this.cookies.delete("serviceToken");
+            const response = await this.request(
+                "https://account.xiaomi.com/pass/serviceLogin?sid=xiaomiio&_json=true",
+                {
+                    headers: {
+                        Cookie: `userId=${encodeURIComponent(this.userId)}; passToken=${encodeURIComponent(this.passToken)}`
+                    }
+                }
+            );
+            const auth = this.json(await response.text());
+            // A rejected passToken is answered with an error code and the location of the login page.
+            if (auth.code !== undefined && auth.code !== 0) {
+                throw new Error("passToken rejected, code " + String(auth.code));
+            }
+            if (typeof auth.location !== "string" || !auth.location) throw new Error("passToken rejected");
+            if (typeof auth.ssecurity === "string") this.ssecurity = auth.ssecurity;
+            if (typeof auth.userId === "string" || typeof auth.userId === "number") this.userId = String(auth.userId);
+            if (typeof auth.passToken === "string" && auth.passToken) this.passToken = renewedPassToken = auth.passToken;
+            step = "service token request";
+            await this.finishLogin(auth.location);
+        } catch (error) {
+            this.restoreSession(previous);
+            if (renewedPassToken) this.passToken = renewedPassToken;
+            const reason = error instanceof Error ? error.message : String(error);
+            const temporary = /HTTP 5\d\d|HTTP 429|fetch failed|timeout|timed out/i.test(reason);
+            throw new Error(`${CLOUD_RENEWAL_FAILED} (${step}: ${reason.replace(/\.$/, "")}). ` +
+                (temporary ? "Xiaomi Cloud is not reachable at the moment; try again later." : SIGN_IN_AGAIN));
+        }
     }
 
     private async api(url: string, params: Record<string, string>, onSessionChanged?: () => Promise<void>, allowRefresh = true): Promise<any> {
@@ -445,6 +473,7 @@ export class XiaomiCloudMapClient {
                 await this.renewSessionWithPassToken(onSessionChanged);
                 return this.api(url, params, onSessionChanged, false);
             }
+            if (/HTTP 401/.test(message)) throw new Error(`Xiaomi Cloud refused the request right after renewing the sign-in (HTTP 401). ${SIGN_IN_AGAIN}`);
             throw error;
         }
 
@@ -456,15 +485,15 @@ export class XiaomiCloudMapClient {
         const authExpired = parsed?.code === 2 || parsed?.code === 3 ||
             parsed?.message === "SERVICETOKEN_EXPIRED" ||
             parsed?.message === "auth err";
-        if (allowRefresh && authExpired) {
+        if (authExpired && !allowRefresh) {
+            throw new Error(`Xiaomi Cloud refused the request right after renewing the sign-in (code ${String(parsed?.code)}). ${SIGN_IN_AGAIN}`);
+        }
+        if (authExpired) {
             await this.renewSessionWithPassToken(onSessionChanged);
             return this.api(url, params, onSessionChanged, false);
         }
         if (parsed?.code !== 0) {
             throw new Error("Xiaomi cloud API request failed (code " + String(parsed?.code ?? "unknown") + ").");
-        }
-        if (parsed?.message === "SERVICETOKEN_EXPIRED" || parsed?.message === "auth err") {
-            throw new Error("Xiaomi Cloud serviceToken expired and could not be renewed.");
         }
         return parsed;
     }

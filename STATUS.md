@@ -1,6 +1,6 @@
 # Projektstatus – ioBroker.roidmi
 
-Stand: 02.01.2027 · Adapterversion **0.1.98** · Branch **`main`**
+Stand: 02.01.2027 · Adapterversion **0.1.99** · Branch **`main`**
 
 Dies ist die einzige Statusdatei des Projekts. Sie beschreibt den aktuellen Stand, nicht den Weg dorthin.
 Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-package.json` → `common.news`).
@@ -24,6 +24,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 | `info.connection` auf Instanzebene für die Admin-Anzeige (0.1.71) | bestätigt |
 | Token nach WLAN-Wechsel aus der Xiaomi-Cloud übernehmen: Knopf in den Instanzeinstellungen (0.1.74) oder `<roboter>.control.refreshToken` (0.1.73) | bestätigt (beide Roboter nach dem WLAN-Wechsel am 23.11.) |
 | Ersteinrichtung ohne Token: Cloud-Anmeldung ohne Roboter-Token, Token-Knopf findet den Roboter ohne DID über die IP und ergänzt die DID (0.1.75); Einstellungsseite in der Reihenfolge der Einrichtung: 1. Xiaomi-Konto, 2. Roboter, 3. Optionen (0.1.76) | implementiert, Test einer Ersteinrichtung ausstehend |
+| Abgelaufene Xiaomi-Cloud-Anmeldung: automatische Erneuerung mit dem gespeicherten passToken; scheitert sie, nennt das Log Schritt und Grund und bittet um neue Anmeldung (0.1.99) | Meldung implementiert, am Gerät nicht beobachtet; Erneuerung am 02.01.2027 gescheitert, siehe offene Punkte |
 | Verbindungsstatistik je Roboter über gleitende Fenster (24 h / 7 Tage): `info.timeouts…`, `failedPolls…`, `restarts…`, `lastRestart` (0.1.72) | bestätigt; ein Ausfall durch Neustart zählt auch bei `failedPolls` und `timeouts` mit |
 
 ## Funktionsstand Roidmi EVE Plus
@@ -73,6 +74,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 3. **Firmware-Stand** der Testgeräte ist nicht dokumentiert. Bitlagen (z. B. X20+-Wasserstufe) sind nur für die getesteten Geräte belegt.
 4. **Mögliche Erweiterungen**, nicht begonnen: Reinigungsverlauf; Umbenennung des Adapters (der Name passt seit dem X20+ nicht mehr ganz; ändert alle Datenpunkt-IDs, erfordert Neueinrichtung der Instanz und Anpassung von HomePilot), sinnvoll spätestens bei Aufnahme ins offizielle ioBroker-Repository. Zonenreinigung wird nicht benötigt.
 5. **Aufteilung von `src/main.ts`** (rund 2.100 Zeilen) pro Roboter, wenn größere Erweiterungen anstehen.
+6. **Erneuerung der Xiaomi-Cloud-Anmeldung scheitert:** Am 02.01.2027 wurden Startbefehle des EVE Plus über die Cloud mit HTTP 401 abgelehnt, obwohl der Adapter die Anmeldung selbst erneuern soll. Nachgewiesen (Test): Bis 0.1.98 blieb eine abgelehnte Erneuerung unbemerkt, der abgelaufene serviceToken wurde weiterverwendet. Ursache der Ablehnung offen, zwei Hypothesen: Xiaomi hat den passToken verworfen (Log ab 0.1.99: „account check: passToken rejected“), oder beim Abruf des serviceToken fehlt die Signatur `clientSign` (Log: „service token request: … HTTP 401“; MiService sendet sie, go2rtc nicht). Nächster Schritt: Meldung beim nächsten Ablauf auswerten.
 
 ## Sammelliste fürs nächste Update (wird gebündelt umgesetzt)
 
