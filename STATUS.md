@@ -13,7 +13,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 - Installation in ioBroker: Admin → Adapter → „Aus eigener Quelle installieren“ → GitHub → `Apropo1710/ioBroker.roidmi` (Branch `main`).
 - HomePilot (Android-App) nutzt die Datenpunkte des Adapters für Status, Steuerung, Räume und Zeitpläne.
 - Automatisierte Prüfung: `npm run lint`, `npm test`, `npm run build` laufen in der CI bei jedem Push auf `main`.
-- Abhängigkeiten: Dependabot prüft monatlich npm und GitHub Actions (`.github/dependabot.yml`). Kleine npm-Updates (Patch, bei Entwicklungswerkzeugen auch Minor) übernimmt die CI nach grünen Tests automatisch; große Updates und GitHub Actions bleiben als Pull Request offen. Automatische Übernahme noch nicht an einem echten Update bestätigt.
+- Abhängigkeiten: Dependabot prüft monatlich npm und GitHub Actions (`.github/dependabot.yml`). Kleine npm-Updates (Patch, bei Entwicklungswerkzeugen auch Minor) übernimmt die CI nach grünen Tests automatisch; große Updates und GitHub Actions bleiben als Pull Request offen. Automatische Übernahme bestätigt (02.01.2027, `@types/node`).
 
 ## Funktionsstand übergreifend
 
