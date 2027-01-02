@@ -37,6 +37,10 @@ test("reports missing cloud session as a setup issue, not a command timeout", ()
         uncertain: false
     });
 });
+test("a timeout while renewing the cloud sign-in is a plain failure, the command was never sent", () => {
+    const message = "Xiaomi Cloud sign-in has expired and could not be renewed (account check: timeout).";
+    assert.deepEqual(getActionFailureStatus(new Error(message), "cloud"), { status: "Failed: " + message, uncertain: false });
+});
 test("preserves explicit MIoT action rejection as a failure", () => {
     assert.deepEqual(getActionFailureStatus(new Error("MIoT action rejected (code 7)"), "local"), {
         status: "Failed: MIoT action rejected (code 7)",

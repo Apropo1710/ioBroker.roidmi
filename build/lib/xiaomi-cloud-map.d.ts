@@ -23,7 +23,10 @@ export interface XiaomiCloudPropertyWrite {
     piid: number;
     value: unknown;
 }
+/** Every failed renewal starts with this text; such a command never reached the robot. */
+export declare const CLOUD_RENEWAL_FAILED = "Xiaomi Cloud sign-in has expired and could not be renewed";
 export declare class XiaomiCloudMapClient {
+    private renewal?;
     private readonly cookies;
     private ssecurity;
     private userId;
@@ -76,8 +79,10 @@ export declare class XiaomiCloudMapClient {
      * Xiaomi serviceToken is not permanent. Renew it using the long-lived
      * account passToken before falling back to a password/2FA login.
      * This is the same flow used by current Xiaomi cloud integrations.
+     * Both robots share the session, so simultaneous requests share one renewal.
      */
     private renewSessionWithPassToken;
+    private runSessionRenewal;
     private api;
     private request;
     private json;
