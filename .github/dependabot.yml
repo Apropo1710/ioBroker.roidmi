@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    # Minor and patch updates arrive in one pull request; major updates stay
+    # separate so that a breaking one does not block the others.
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Must match the oldest supported Node.js version (engines: >=22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    groups:
+      github-actions:
+        patterns: ["*"]
