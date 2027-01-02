@@ -83,6 +83,7 @@ Die Entwicklungsgeschichte steht im Git-Log und in den Versionshinweisen (`io-pa
 Hier stehen Wünsche und kleine Mängel, die kein eigenes Update wert sind. Sie werden beim nächsten ohnehin anstehenden Update alle mit eingebaut und danach hier gelöscht.
 
 - Umzug der alten flachen Datenpunkte entfernen (`migrateLegacyStateTree`, `lib/object-tree-migration.ts` samt Test und Eintrag in `docs/ARCHITECTURE.md`): Die Installation ist längst umgezogen, trotzdem läuft die Suche bei jedem Start und meldet „Legacy Roidmi/Xiaomi object tree migration completed“.
+- Log-Meldung nach dem Laden der X20+-Räume verständlicher formulieren: „4 rooms loaded, 3 map areas without a room ignored“ statt „filtered 3 false-positive segments“; `x20Plus.rooms.mapStatus` ebenso.
 
 ## Verbindliche Projektregeln
 
