@@ -36,7 +36,7 @@
     "@iobroker/adapter-core": "^3.4.3"
   },
   "devDependencies": {
-    "@iobroker/types": "^7.0.0",
+    "@iobroker/types": "^8.0.2",
     "@types/node": "^22.20.8",
     "typescript": "^5.7.0"
   }
