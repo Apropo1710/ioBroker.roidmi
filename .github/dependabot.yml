@@ -5,10 +5,14 @@ updates:
     schedule:
       interval: monthly
       timezone: Europe/Berlin
-    # Minor and patch updates arrive in one pull request; major updates stay
-    # separate so that a breaking one does not block the others.
+    # Wait 7 days before proposing new releases to reduce supply chain risk.
+    cooldown:
+      default-days: 7
+    # Small updates of development tools arrive in one pull request. Major
+    # updates stay separate so that a breaking one does not block the others.
     groups:
-      npm-minor-patch:
+      npm-development:
+        dependency-type: development
         update-types: [minor, patch]
     ignore:
       # Must match the oldest supported Node.js version (engines: >=22).
