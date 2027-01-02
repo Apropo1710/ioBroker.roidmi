@@ -15,6 +15,7 @@ src/lib/
   follow-up-poll.ts             einmalige Status-Polls 5 s / 15 s nach angenommenem Steuerbefehl
   device-availability.ts        Neustart-Erkennung, Einstufung von Ausfällen fürs Log, Verbindungsstatistik (24 h / 7 Tage), Instanzstatus
   xiaomi-cloud-map.ts           Xiaomi-Cloud-Anmeldung (inkl. 2FA), MIoT über Cloud, Kartenabruf
+  room-load-result.ts           Antwort der Knöpfe „Räume aus der Xiaomi-Cloud laden“
 
   Roidmi EVE Plus
   roidmi-actions.ts             MIoT-Aktionen (Start, Pause, Fortsetzen, Station, Stopp)

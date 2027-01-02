@@ -179,6 +179,11 @@ export declare const XIAOMI_X20_PLUS_STATION_SELF_CLEAN: {
     }];
 };
 export declare function isXiaomiX20PlusLocalOnlyAction(command: string): boolean;
+/**
+ * Transport of start, pause, dock and maintenance resets. The setting is missing in installations
+ * older than 0.1.100, which used the cloud whenever a sign-in was stored; that stays the default.
+ */
+export declare function getX20PlusButtonTransport(cloudControlEnabled: boolean | undefined, hasSession: boolean): "cloud" | "local";
 /** Station self-cleaning: send attempts in total, status reads before each retry and the pause before each read. */
 export declare const XIAOMI_X20_PLUS_SELF_CLEAN_ATTEMPTS = 3;
 export declare const XIAOMI_X20_PLUS_SELF_CLEAN_STATUS_READS = 3;

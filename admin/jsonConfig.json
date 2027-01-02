@@ -347,6 +347,49 @@
           "sm": 12,
           "md": 6
         },
+        "loadRooms": {
+          "type": "sendTo",
+          "command": "cloudLoadRooms",
+          "label": {
+            "de": "Räume aus der Xiaomi-Cloud laden",
+            "en": "Load rooms from Xiaomi Cloud"
+          },
+          "jsonData": "{\"robot\":\"evePlus\"}",
+          "showProcess": true,
+          "icon": "refresh",
+          "timeout": 90000,
+          "result": {
+            "loaded": {
+              "de": "%s Räume geladen: %s",
+              "en": "%s rooms loaded: %s"
+            }
+          },
+          "error": {
+            "failed": {
+              "de": "Räume konnten nicht geladen werden: %s",
+              "en": "Rooms could not be loaded: %s"
+            },
+            "notSignedIn": {
+              "de": "Bitte zuerst im Reiter „1. Xiaomi-Konto“ anmelden.",
+              "en": "Please sign in on the tab “1. Xiaomi account” first."
+            },
+            "notReady": {
+              "de": "Roboter bitte zuerst vollständig einrichten und speichern.",
+              "en": "Please complete the robot's setup and save first."
+            },
+            "disabled": {
+              "de": "Bitte zuerst im Reiter „3. Optionen“ das Laden von Karte und Räumen einschalten und speichern.",
+              "en": "Please enable loading map and rooms on the tab “3. Options” and save first."
+            }
+          },
+          "help": {
+            "de": "Nötig, wenn in der Xiaomi- bzw. Roidmi-App Räume geteilt, zusammengelegt oder umbenannt wurden oder Raumprofile geändert wurden.",
+            "en": "Needed after rooms were split, merged or renamed in the Xiaomi or Roidmi app, or room profiles were changed."
+          },
+          "sm": 12,
+          "newLine": true,
+          "hidden": "!data.enableRoidmi"
+        },
         "_x20Header": {
           "type": "header",
           "text": {
@@ -435,6 +478,49 @@
           "hidden": "!data.enableXiaomi",
           "sm": 12,
           "md": 6
+        },
+        "xiaomiLoadRooms": {
+          "type": "sendTo",
+          "command": "cloudLoadRooms",
+          "label": {
+            "de": "Räume aus der Xiaomi-Cloud laden",
+            "en": "Load rooms from Xiaomi Cloud"
+          },
+          "jsonData": "{\"robot\":\"x20Plus\"}",
+          "showProcess": true,
+          "icon": "refresh",
+          "timeout": 90000,
+          "result": {
+            "loaded": {
+              "de": "%s Räume geladen: %s",
+              "en": "%s rooms loaded: %s"
+            }
+          },
+          "error": {
+            "failed": {
+              "de": "Räume konnten nicht geladen werden: %s",
+              "en": "Rooms could not be loaded: %s"
+            },
+            "notSignedIn": {
+              "de": "Bitte zuerst im Reiter „1. Xiaomi-Konto“ anmelden.",
+              "en": "Please sign in on the tab “1. Xiaomi account” first."
+            },
+            "notReady": {
+              "de": "Roboter bitte zuerst vollständig einrichten und speichern.",
+              "en": "Please complete the robot's setup and save first."
+            },
+            "disabled": {
+              "de": "Bitte zuerst im Reiter „3. Optionen“ das Laden von Karte und Räumen einschalten und speichern.",
+              "en": "Please enable loading map and rooms on the tab “3. Options” and save first."
+            }
+          },
+          "help": {
+            "de": "Nötig, wenn in der Xiaomi- bzw. Roidmi-App Räume geteilt, zusammengelegt oder umbenannt wurden.",
+            "en": "Needed after rooms were split, merged or renamed in the Xiaomi or Roidmi app."
+          },
+          "sm": 12,
+          "newLine": true,
+          "hidden": "!data.enableXiaomi"
         },
         "_pollHeader": {
           "type": "header",
@@ -548,8 +634,8 @@
           },
           "default": false,
           "help": {
-            "de": "Erlaubt evePlus.control.refreshMap. Die lokale Steuerung funktioniert auch ohne.",
-            "en": "Enables evePlus.control.refreshMap. Local control works without it."
+            "de": "Nötig für den Knopf „Räume aus der Xiaomi-Cloud laden“ im Reiter „2. Roboter“ und für evePlus.control.refreshMap.",
+            "en": "Needed for the button “Load rooms from Xiaomi Cloud” on the tab “2. Robots” and for evePlus.control.refreshMap."
           },
           "sm": 12,
           "newLine": true
@@ -562,8 +648,22 @@
           },
           "default": false,
           "help": {
-            "de": "Nur bei Problemen mit der lokalen Steuerung. Statusabfragen bleiben lokal.",
-            "en": "Only if local control has problems. Status polling remains local."
+            "de": "Nur bei Problemen mit der lokalen Steuerung. Gilt auch für die Raumreinigung. Statusabfragen bleiben lokal.",
+            "en": "Only if local control has problems. Also applies to room cleaning. Status polling remains local."
+          },
+          "sm": 12,
+          "newLine": true
+        },
+        "xiaomiCloudControlEnabled": {
+          "type": "checkbox",
+          "label": {
+            "de": "Xiaomi X20+ – Steuerbefehle über die Xiaomi-Cloud senden",
+            "en": "Xiaomi X20+ – send control commands via Xiaomi Cloud"
+          },
+          "default": true,
+          "help": {
+            "de": "Betrifft Start, Pause, Rückkehr zur Station und Wartungs-Resets. Ausgeschaltet gehen sie lokal. Raumreinigung und Einstellungen laufen immer lokal, Räume und Zeitpläne immer über die Cloud.",
+            "en": "Applies to start, pause, return to dock and maintenance resets. Switched off, they are sent locally. Room cleaning and settings always run locally, rooms and schedules always via the cloud."
           },
           "sm": 12,
           "newLine": true

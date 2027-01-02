@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "roidmi",
-    "version": "0.1.99",
+    "version": "0.1.100",
     "title": "Roidmi",
     "titleLang": {
       "en": "Roidmi",
@@ -27,6 +27,10 @@
       "xiaomiToken"
     ],
     "news": {
+      "0.1.100": {
+        "en": "X20+: new option to send start, pause, dock and maintenance resets locally instead of via the Xiaomi Cloud (default unchanged: cloud); settings page: button to load the rooms from the Xiaomi Cloud for each robot",
+        "de": "X20+: neue Option, um Start, Pause, Station und Wartungs-Resets lokal statt über die Xiaomi-Cloud zu senden (Standard unverändert: Cloud); Einstellungsseite: je Roboter ein Knopf zum Laden der Räume aus der Xiaomi-Cloud"
+      },
       "0.1.99": {
         "en": "Xiaomi Cloud: when the stored sign-in expires and cannot be renewed, the adapter now says so, names the reason and asks for a new sign-in instead of only reporting \"HTTP 401\"",
         "de": "Xiaomi-Cloud: Läuft die gespeicherte Anmeldung ab und lässt sich nicht erneuern, meldet der Adapter das jetzt mit Grund und bittet um neue Anmeldung, statt nur „HTTP 401“ zu melden"
@@ -102,10 +106,6 @@
       "0.1.81": {
         "en": "X20+: button x20Plus.water.refilled resets the clean water estimate after refilling (also usable by voice command)",
         "de": "X20+: Knopf x20Plus.water.refilled setzt die Frischwasser-Schätzung nach dem Nachfüllen zurück (auch per Sprachbefehl nutzbar)"
-      },
-      "0.1.80": {
-        "en": "X20+: estimate of the station's clean water tank (x20Plus.water) that learns the water use per m² from full-to-empty cycles",
-        "de": "X20+: Schätzung des Frischwassertanks der Station (x20Plus.water), die den Verbrauch je m² aus Voll-bis-leer-Zyklen lernt"
       }
     },
     "adminUI": {
@@ -141,6 +141,7 @@
     "cloudSession": "",
     "debugMiio": false,
     "cloudControlEnabled": false,
+    "xiaomiCloudControlEnabled": true,
     "enableRoidmi": true,
     "enableXiaomi": false,
     "xiaomiHost": "",

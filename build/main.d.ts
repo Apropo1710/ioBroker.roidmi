@@ -58,6 +58,10 @@ declare class RoidmiAdapter extends Adapter {
     private onMessage;
     private persistCloudSession;
     private clearPersistedCloudSession;
+    /** Loads the X20+ room list from the saved Xiaomi Cloud map (button state and settings page). */
+    private refreshXiaomiRooms;
+    /** Settings page button "load rooms from Xiaomi Cloud"; result and error are text keys in jsonConfig. */
+    private handleCloudLoadRooms;
     private refreshCloudMap;
     private sendProperty;
     private sendAction;
